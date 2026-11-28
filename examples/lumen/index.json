@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-22",
+  "generated": "2026-11-28",
   "nodes": [
     {
       "id": "query.fct-arr-daily",
@@ -10,6 +10,7 @@
       "updated": "2026-06-10",
       "certified_by": "finance",
       "certified_on": "2026-06-10",
+      "certified_sha": "41b22f8cde49",
       "warehouse_object": "analytics.fct_arr_daily",
       "depends_on": [
         "entity.subscription",
@@ -21,6 +22,29 @@
         "revenue"
       ],
       "path": "analytics-reference/data/certified-queries/fct-arr-daily.md"
+    },
+    {
+      "id": "query.fct-nrr-monthly",
+      "type": "query",
+      "title": "Certified \u2014 monthly NRR",
+      "owner": "finance",
+      "status": "reviewed",
+      "updated": "2026-06-10",
+      "certified_by": "finance",
+      "certified_on": "2026-06-10",
+      "certified_sha": "1b599b482a79",
+      "warehouse_object": "analytics.fct_nrr_monthly",
+      "depends_on": [
+        "query.fct-arr-daily",
+        "entity.customer"
+      ],
+      "tags": [
+        "certified",
+        "revenue",
+        "retention",
+        "board"
+      ],
+      "path": "analytics-reference/data/certified-queries/fct-nrr-monthly.md"
     },
     {
       "id": "entity.customer",
@@ -199,7 +223,7 @@
       "title": "LMDI (Logarithmic Mean Divisia Index) decomposition",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-11-22",
+      "updated": "2026-11-28",
       "depends_on": [
         "framework.mix-shift"
       ],
@@ -367,6 +391,28 @@
       "path": "analytics-reference/metrics/cohort-retention.md"
     },
     {
+      "id": "metric.d7-retention",
+      "type": "metric",
+      "title": "D7 User Retention",
+      "owner": "product",
+      "status": "reviewed",
+      "updated": "2026-10-06",
+      "unit": "percent",
+      "grain": "weekly first-use cohort, company",
+      "direction": "up_is_good",
+      "implementation": "analytics.fct_user_activity_daily",
+      "depends_on": [
+        "entity.engagement-event",
+        "source.product-events"
+      ],
+      "tags": [
+        "product",
+        "retention",
+        "engagement"
+      ],
+      "path": "analytics-reference/metrics/d7-retention.md"
+    },
+    {
       "id": "metric.dau",
       "type": "metric",
       "title": "Daily Active Users (DAU)",
@@ -418,7 +464,8 @@
       "implementation": "analytics.fct_nrr_monthly",
       "depends_on": [
         "metric.arr",
-        "entity.customer"
+        "entity.customer",
+        "query.fct-nrr-monthly"
       ],
       "tags": [
         "revenue",
@@ -426,6 +473,27 @@
         "board"
       ],
       "path": "analytics-reference/metrics/net-revenue-retention.md"
+    },
+    {
+      "id": "metric.sessions-per-user",
+      "type": "metric",
+      "title": "Sessions per Weekly Active User",
+      "owner": "product",
+      "status": "draft",
+      "updated": "2026-11-10",
+      "unit": "sessions per user",
+      "grain": "weekly (Monday to Sunday, UTC), company",
+      "direction": "up_is_good",
+      "implementation": "analytics.fct_sessions_daily",
+      "depends_on": [
+        "entity.engagement-event",
+        "source.product-events"
+      ],
+      "tags": [
+        "product",
+        "engagement"
+      ],
+      "path": "analytics-reference/metrics/sessions-per-user.md"
     },
     {
       "id": "metric.trial-to-paid",
@@ -497,7 +565,7 @@
       "title": "Engagement events \u2192 product concepts",
       "owner": "data",
       "status": "reviewed",
-      "updated": "2026-07-22",
+      "updated": "2026-11-14",
       "grain": "One row per tracked event.",
       "primary_key": "event_id",
       "depends_on": [
@@ -557,11 +625,11 @@
     {
       "id": "tooling.planning-mcp",
       "type": "tooling",
-      "title": "Planning tool connection (Pigment / Anaplan)",
+      "title": "Planning tool connection (Pigment)",
       "owner": "finance",
       "status": "draft",
       "updated": "2026-11-01",
-      "system": "Planning tool via MCP",
+      "system": "Pigment via MCP",
       "tags": [
         "tooling",
         "fp&a"
@@ -643,7 +711,7 @@
       "id": "skill.review-kb-checks",
       "type": "skill",
       "name": "review-kb-checks",
-      "description": "Walk the knowledge-base owner through the latest automated-check findings one at a time (explain, discuss, accept, refine, or reject), record every decision in the review ledger, and open one pull request with the accepted fixes. Use when someone says \"review the KB checks\", pastes a finding code like SCH-3eb1e7 from the Slack summary, or asks what the checks found.",
+      "description": "Walk the knowledge-base owner through the latest automated-check findings one at a time (explain, discuss, accept, refine, or reject), record every decision in the review ledger, and land the accepted fixes in one pull request, either a new one or the one a scheduled run already opened. Use when someone says \"review the KB checks\", pastes a finding code like SCH-3eb1e7 from the Slack summary, links a kb-checks pull request, or asks what the checks found.",
       "path": "execution/skills/review-kb-checks/SKILL.md"
     },
     {
@@ -683,6 +751,36 @@
     {
       "from": "query.fct-arr-daily",
       "to": "source.stripe",
+      "kind": "link"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "query.fct-arr-daily",
+      "kind": "depends_on"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "entity.customer",
+      "kind": "depends_on"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "entity.customer",
+      "kind": "link"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "metric.net-revenue-retention",
+      "kind": "link"
+    },
+    {
+      "from": "query.fct-nrr-monthly",
+      "to": "query.fct-arr-daily",
       "kind": "link"
     },
     {
@@ -837,7 +935,7 @@
     },
     {
       "from": "register.vendors",
-      "to": "model.arr-bridge",
+      "to": "model.operating-model",
       "kind": "link"
     },
     {
@@ -1141,6 +1239,31 @@
       "kind": "link"
     },
     {
+      "from": "metric.d7-retention",
+      "to": "entity.engagement-event",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.d7-retention",
+      "to": "source.product-events",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.d7-retention",
+      "to": "entity.engagement-event",
+      "kind": "link"
+    },
+    {
+      "from": "metric.d7-retention",
+      "to": "metric.cohort-retention",
+      "kind": "link"
+    },
+    {
+      "from": "metric.d7-retention",
+      "to": "source.product-events",
+      "kind": "link"
+    },
+    {
       "from": "metric.dau",
       "to": "entity.engagement-event",
       "kind": "depends_on"
@@ -1177,12 +1300,47 @@
     },
     {
       "from": "metric.net-revenue-retention",
+      "to": "query.fct-nrr-monthly",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.net-revenue-retention",
       "to": "entity.customer",
       "kind": "link"
     },
     {
       "from": "metric.net-revenue-retention",
       "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "metric.net-revenue-retention",
+      "to": "query.fct-nrr-monthly",
+      "kind": "link"
+    },
+    {
+      "from": "metric.sessions-per-user",
+      "to": "entity.engagement-event",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.sessions-per-user",
+      "to": "source.product-events",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.sessions-per-user",
+      "to": "entity.engagement-event",
+      "kind": "link"
+    },
+    {
+      "from": "metric.sessions-per-user",
+      "to": "metric.dau",
+      "kind": "link"
+    },
+    {
+      "from": "metric.sessions-per-user",
+      "to": "source.product-events",
       "kind": "link"
     },
     {
@@ -1342,7 +1500,17 @@
     },
     {
       "from": "entity.engagement-event",
+      "to": "metric.d7-retention",
+      "kind": "link"
+    },
+    {
+      "from": "entity.engagement-event",
       "to": "metric.dau",
+      "kind": "link"
+    },
+    {
+      "from": "entity.engagement-event",
+      "to": "metric.sessions-per-user",
       "kind": "link"
     },
     {

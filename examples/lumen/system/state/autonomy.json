@@ -1,9 +1,57 @@
 {
+  "analytical-gaps/concept_gap": {
+    "agreement": 0.6666666666666666,
+    "eligible": false,
+    "level": 0,
+    "votes": 3
+  },
+  "analytical-gaps/knowledge_gap": {
+    "agreement": null,
+    "eligible": false,
+    "level": 0,
+    "votes": 0
+  },
+  "analytical-gaps/skill_gap": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
   "cohesion-redundancy/near_duplicate": {
     "agreement": 0.2857142857142857,
     "eligible": false,
     "level": 0,
     "votes": 14
+  },
+  "proactive-enrichment/definition_change": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
+  "proactive-enrichment/pipeline_change": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 2
+  },
+  "proactive-enrichment/product_launch": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
+  "proactive-enrichment/tracking_change": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
+  "proactive-enrichment/vendor": {
+    "agreement": 0.5,
+    "eligible": false,
+    "level": 0,
+    "votes": 2
   },
   "schema-integrity/missing_column": {
     "agreement": 0.7777777777777778,

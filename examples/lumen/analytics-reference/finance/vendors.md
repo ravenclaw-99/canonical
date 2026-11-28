@@ -10,7 +10,7 @@ tags: [finance, expenses, ap]
 ---
 
 ## What this is
-Every vendor Lumen pays, with billing cycle and expense category. Used for expense tracking, AP forecasting, and the opex lines in [[model.arr-bridge]]'s companion operating model. (All entries are fictional.)
+Every vendor Lumen pays, with billing cycle and expense category. Used for expense tracking, AP forecasting, and the opex lines in [[model.operating-model]]. (All entries are fictional.)
 
 | Vendor | Category | Cycle | Terms | Owner | Renewal |
 |---|---|---|---|---|---|

@@ -33,7 +33,7 @@ A **tooling** artifact documents how to use one connected system reliably: which
 | Tooling | Covers |
 |---|---|
 | `tooling.warehouse-mcp` | Read-only role, cost limits, run certified queries by name, timezone conventions |
-| `tooling.planning-mcp` | Pigment / Anaplan: identify versions by id, export identical cuts, request raw values |
+| `tooling.planning-mcp` | Pigment (Lumen's planning tool): identify versions by id, export identical cuts, request raw values |
 | `tooling.google-sheets` | Output folder, naming, summary-tab-first, a `sources` tab citing every artifact |
 | `tooling.html-dashboards` | Where internal dashboards are published, and the house format: header, stat tiles, number formats, definitions footer |
 | `tooling.workspace-search` | Search syntax and scopes for Slack, Drive, GitHub, and agent memory files |

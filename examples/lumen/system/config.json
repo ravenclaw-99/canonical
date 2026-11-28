@@ -17,7 +17,8 @@
     "DAU": "metric.dau",
     "active user": "metric.dau",
     "trial-to-paid": "metric.trial-to-paid",
-    "LMDI": "framework.lmdi"
+    "LMDI": "framework.lmdi",
+    "D7 retention": "metric.d7-retention"
   },
   "structure": {
     "folders": {

@@ -80,7 +80,7 @@ Every check writes `system/reports/<check>.md` (for people) and `.json` (for mac
 
 1. Each finding gets a stable **reference code** (`SCH-3eb1e7`) and a recommended action. A summary per check goes to Slack, where everyone can see it.
 2. When the knowledge-base owner is ready, they run the **`review-kb-checks` skill** in their own LLM tool. They talk each finding through, then **accept** it, **reject** it (with a reason), or **refine** it (say what to change, and the agent re-proposes).
-3. Accepted fixes and the decisions go into one pull request, gated by `tools/kb.py check`.
+3. Accepted fixes and the decisions go into one pull request, gated by `tools/kb.py check`. Optionally, the scheduled run opens that pull request itself, with the fixes it can apply exactly as written, and the owner reviews it the same way. A person always merges.
 4. Every decision lands in the **review ledger**. Rejected findings stay hidden, reviewers' reasons become lessons the checks read, and recommendations are recalibrated toward what people actually decide.
 5. Once a *kind* of finding has a strong record (≥ 90% agreement over ≥ 20 reviews, for example "link the canonical definition at the first mention"), it's ready to **take off the training wheels**: the owner can switch it to auto-accept. Definition changes and certifications stay human-approved permanently.
 
@@ -93,7 +93,9 @@ cd examples/lumen
 CATALOG=system/fixtures/catalog.json system/jobs/pipeline.sh schema-integrity   # check → reviewer agent → Slack summary (dry run)
 system/jobs/pipeline.sh semantic-integrity
 system/jobs/pipeline.sh cohesion-redundancy
-AGENT_CMD="claude -p" system/jobs/pipeline.sh proactive-enrichment   # needs GitHub/Slack/Drive MCPs; any agent CLI works
+AGENT_CMD=system/fixtures/fake-agent.sh FAKE_AGENT_REPLY=system/fixtures/agent-replies/proactive-enrichment.json \
+  system/jobs/pipeline.sh proactive-enrichment                       # the agent half, with a canned reply instead of an LLM
+AGENT_CMD="claude -p" system/jobs/pipeline.sh proactive-enrichment   # for real: needs GitHub/Slack/Drive MCPs; any agent CLI works
 python3 ../../tools/runtime/cli.py stats .                           # how often people agreed with the recommendations
 ```
 

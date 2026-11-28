@@ -33,6 +33,19 @@
     ["raw_stripe", "invoices", "id"],
     ["raw_stripe", "refunds", "id"],
     ["raw_events", "tracks", "event"],
-    ["raw_events", "identifies", "user_id"]
+    ["raw_events", "identifies", "user_id"],
+    ["analytics", "fct_user_activity_daily", "user_id"],
+    ["analytics", "fct_user_activity_daily", "workspace_id"],
+    ["analytics", "fct_user_activity_daily", "activity_date"],
+    ["analytics", "fct_user_activity_daily", "workflow_runs"],
+    ["analytics", "fct_user_activity_daily", "first_active_date"],
+    ["analytics", "fct_user_activity_daily", "is_internal"],
+    ["analytics", "fct_sessions_daily", "session_id"],
+    ["analytics", "fct_sessions_daily", "user_id"],
+    ["analytics", "fct_sessions_daily", "workspace_id"],
+    ["analytics", "fct_sessions_daily", "session_start_ts"],
+    ["analytics", "fct_sessions_daily", "session_end_ts"],
+    ["analytics", "fct_sessions_daily", "workflow_runs"],
+    ["analytics", "fct_sessions_daily", "is_internal"]
   ]
 }

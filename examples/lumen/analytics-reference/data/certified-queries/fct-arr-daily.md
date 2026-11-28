@@ -7,6 +7,7 @@ status: reviewed
 updated: 2026-06-10
 certified_by: finance
 certified_on: 2026-06-10
+certified_sha: 41b22f8cde49
 warehouse_object: analytics.fct_arr_daily
 depends_on: [entity.subscription, entity.customer, source.stripe]
 tags: [certified, revenue]

@@ -1,16 +1,16 @@
 ---
 id: tooling.planning-mcp
 type: tooling
-title: Planning tool connection (Pigment / Anaplan)
+title: Planning tool connection (Pigment)
 owner: finance
 status: draft
 updated: 2026-11-01
-system: Planning tool via MCP
+system: Pigment via MCP
 tags: [tooling, fp&a]
 ---
 
 ## Connection
-Lumen's forecast lives in the planning tool. Tool names vary by vendor and MCP server version, so **list the available tools at the start of each session** and map them to the steps below.
+Lumen's forecast lives in Pigment. Tool names vary by MCP server version, so **list the available tools at the start of each session** and map them to the steps below.
 
 ## What works
 - **Identify versions by id, not by name.** Version names like "Latest" or "Board" get reused.
@@ -22,4 +22,4 @@ Lumen's forecast lives in the planning tool. Tool names vary by vendor and MCP s
 - Some exports return formatted strings ("$1.2M"). Request raw values.
 - Large exports may paginate. Confirm that the row count matches the dimension cardinality.
 
-*Status: draft. Confirm these patterns against your planning tool's MCP before relying on them.*
+*Status: draft. Confirm these patterns against Pigment's MCP before relying on them. If you use another planning tool (Anaplan, Adaptive), the same rules apply.*

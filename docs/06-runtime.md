@@ -2,7 +2,7 @@
 
 [05 — System](05-system.md) describes *what* the five checks look for. This page describes the machinery that runs them, tells people what they found, gets a human (and eventually an agent) to act on each finding, and learns from those decisions.
 
-The runtime is **vendor-neutral**. Every layer is a small interface, and each one lists real tools that fit it. A reference implementation ships in this repo (`tools/runtime/`, `system/jobs/pipeline.sh`, `.github/workflows/kb-checks.yml`) and runs end to end on the example with no accounts and no API keys.
+The runtime is **vendor-neutral**. Every layer is a small interface, and each one lists real tools that fit it. A reference implementation ships in this repo (`tools/runtime/`, `system/jobs/pipeline.sh`, `.github/workflows/kb-checks.yml`) and runs end to end on the example with no accounts and no API keys. A stand-in agent (`system/fixtures/fake-agent.sh`) prints canned replies, so even the LLM half can be exercised without a model.
 
 > **One worked stack.** The author's own setup is GitHub Actions (scheduler and sandbox), Supabase/Postgres (warehouse), Vercel (hosting for anything web-facing), and a mix of open-source and frontier LLMs behind one agent command. It's named below as one example per layer, not a requirement.
 
@@ -16,9 +16,12 @@ flowchart LR
         K[Knowledge base<br/>checked out from Git] --> A
         A[Check: deterministic code<br/>+ agent with check prompt] <-->|read-only| M[MCP connections<br/>warehouse · GitHub · Slack · Drive]
         A --> RA[Reviewer agent<br/>second opinion]
+        RA -.->|optional| F[Fix agent<br/>applies accept-recommended fixes]
     end
     B --> R[Report<br/>findings + codes + recommendations]
+    F -.-> PR[Pull request from the run<br/>a person reviews and merges]
     R --> D[Slack summary<br/>notice board for everyone]
+    PR -.-> D
     D -.->|owner picks it up later| H[review-kb-checks skill<br/>in the owner's own LLM tool]
     H -->|accept / refine| P[One PR: fixes + ledger]
     H -->|reject| P
@@ -34,11 +37,11 @@ flowchart LR
 |---|---|---|---|---|
 | 1 | **Scheduler** | Start `pipeline.sh <check>` on a cadence | **GitHub Actions `schedule`**, Airflow / Dagster, Google Cloud Scheduler, AWS EventBridge, cron, a managed agent platform's scheduled runs | `.github/workflows/kb-checks.yml` |
 | 2 | **Sandbox** | A fresh machine per run with the repo checked out and read-only credentials | **GitHub-hosted runner**, a Docker container, Modal, E2B, Fly Machines, a short-lived VM | the Actions runner |
-| 3 | **Agent** | Any command that takes a prompt as its last argument and prints a reply (`AGENT_CMD`) | Frontier: **Claude Code** (`claude -p`), OpenAI Codex CLI (`codex exec`), Gemini CLI. Open-source: Llama, Qwen, or DeepSeek models via `llm`, Ollama, or vLLM behind an OpenAI-compatible endpoint | `system/jobs/run.sh`, `pipeline.sh` |
+| 3 | **Agent** | Any command that takes a prompt as its last argument and prints a reply (`AGENT_CMD`; `FIX_AGENT_CMD` for the optional fix agent) | Frontier: **Claude Code** (`claude -p`), OpenAI Codex CLI (`codex exec`), Gemini CLI. Open-source: Llama, Qwen, or DeepSeek models via `llm`, Ollama, or vLLM behind an OpenAI-compatible endpoint | `system/jobs/run.sh`, `pipeline.sh` |
 | 4 | **MCP connections** | Read-only access to the systems a check needs | Warehouse: **Supabase / Postgres MCP**, Snowflake, BigQuery, Redshift. GitHub MCP, Slack MCP, Google Drive MCP | scopes in `system/config.json` |
 | 5 | **Report** | `system/reports/<check>.json` + `.md`, one shape for every check | n/a (plain files) | `tools/checks/common.py` |
 | 6 | **Delivery** | Render one summary per check, send it somewhere | **Slack incoming webhook**; add-ons: Microsoft Teams, Discord, email, a GitHub issue | `tools/runtime/delivery.py` |
-| 7 | **Review** | A conversation in which the owner decides on each finding | The **`review-kb-checks` skill** in any LLM harness: Claude Code, Cursor, Codex, ChatGPT or Claude with repo access, an open-source agent | `execution/skills/review-kb-checks/` |
+| 7 | **Review** | A conversation in which the owner decides on each finding, optionally starting from a pull request the run opened | The **`review-kb-checks` skill** in any LLM harness: Claude Code, Cursor, Codex, ChatGPT or Claude with repo access, an open-source agent | `execution/skills/review-kb-checks/` |
 | 8 | **Ledger + learning** | Append-only decisions; agreement, autonomy, calibration computed from them | plain JSONL in Git (could be mirrored to a warehouse table, e.g. Supabase) | `tools/runtime/ledger.py`, `autonomy.py` |
 
 Each layer can be swapped without touching the others. Moving from GitHub Actions to Airflow changes layer 1 only. Switching from a frontier model to an open-source one changes one variable.
@@ -50,12 +53,14 @@ Decides **when**, nothing else. Schema integrity runs daily. The rest run weekly
 Each run gets a **fresh, isolated machine** that is thrown away afterwards. Nothing carries over between runs except what's committed to the repo (`system/state/`, and reports if you choose to commit them).
 - It checks out the knowledge-base repo.
 - It receives **only the credentials this check needs**, all read-only.
-- It writes only to `system/reports/`. In the reference workflow the job has `contents: read`, so it *can't* push. Reports are attached to the run as an artifact.
+- By default it writes only to `system/reports/`, and the reports are attached to the run as an artifact.
+- **Optionally, it opens a pull request** (`CANONICAL_PROPOSE=true`; see [Pull requests from the run](#pull-requests-from-the-run)). The only write credential is a GitHub token that pushes a `kb-checks/…` branch and opens the PR. No agent ever sees it, and nothing merges without a person.
 
 ### 3. Agent
 Inside the sandbox, an LLM agent runs the check. The prompt is `system/prompts/_shared-rules.md` + `system/prompts/<check>.md`.
 - For checks 1–3, the **deterministic code** in `tools/checks/` runs first: cheap, exact, repeatable. The LLM is used only for judgment: do these two definitions *mean* the same thing? Could an agent find this quickly?
 - For checks 4–5, the agent *is* the check.
+- The agent **prints** its findings as one JSON object and writes nothing. `cli.py ingest-findings` validates the reply (a finding without evidence is dropped), merges it with the deterministic findings, adds reference codes, and applies past decisions and calibration. So the agent can run with read-only tools, such as `claude -p --allowedTools Read,Grep,Glob` plus its MCP servers.
 - `AGENT_CMD` is the only coupling. Leave it unset and the deterministic passes still run.
 
 ### 4. MCP connections
@@ -85,6 +90,8 @@ Every check produces the same structure. Each finding has:
 | `confidence` | high · medium · low: how sure it is about that recommendation |
 | `basis` | Where the recommendation came from: the built-in default, the check itself, or **calibrated** from past human decisions |
 | `status` | open · accepted · refined. Findings a reviewer rejected are moved to `suppressed` and don't come back |
+| `origin` | `code` (the deterministic pass) or `agent` (the LLM pass) |
+| `details` | Check-specific extras, such as an analytical gap's importance score, drafted stub, and outreach message |
 
 ### 6. Delivery: Slack is the notice board
 When a run finishes, **one summary message per check** is posted where everyone can see it:
@@ -93,11 +100,13 @@ When a run finishes, **one summary message per check** is posted where everyone 
 *Knowledge-base check · Schema integrity* · 2026-11-22
 🔴 2 high · 🟠 2 medium · ⚪ 0 low   (4 awaiting review)
 • `SCH-3eb1e7` 🔴 Documented column `analytics.fct_signup_funnel.trial_started_at` no longer exists → *accept* (medium)
-• `SCH-902bfe` 🔴 `analytics.fct_nrr_monthly` is referenced in the knowledge base but no longer exists → *accept* (medium)
+• `SCH-902bfe` 🔴 `analytics.fct_nrr_monthly` is referenced in the knowledge base but no longer exists → *refine* (high)
 • `SCH-04c433` 🟠 Key table column `analytics.fct_arr_daily.plan_tier` … isn't documented anywhere → *refine* (high)
 Full report: system/reports/schema-integrity.md
 To act on a finding, run the `review-kb-checks` skill in your LLM tool and give it the code (or say "all open").
 ```
+
+When the run opened a pull request, the summary also says `Proposed fixes: <link> (a person reviews and merges it)`.
 
 Slack is for **awareness**, not for deciding. Nobody clicks buttons in Slack. The codes are how people point at a finding later.
 
@@ -120,14 +129,29 @@ When the knowledge-base owner is ready, they open **their own LLM tool** and run
 
 Under the hood the skill calls `tools/runtime/cli.py` (`findings`, `show`, `record`, `learn`, `stats`), so the same flow works from a terminal.
 
+### Pull requests from the run
+
+Instead of waiting for the owner to start a review, a scheduled run can open the pull request itself. It's off by default. Turn it on with the repo variable `CANONICAL_PROPOSE=true`, a `FIX_AGENT_CMD` that may edit files (for example `claude -p --allowedTools Read,Grep,Glob,Edit,Write`), and a `CANONICAL_PR_TOKEN` secret (or the workflow's own token).
+
+`system/jobs/propose.sh` then:
+
+1. gives a **fix agent** (`system/prompts/apply-fixes.md`) only the open findings the system recommends **accept**, minus every kind that never graduates. Refine-recommended findings, definition changes, certifications and gaps aren't sent; they're listed in the PR for a person.
+2. runs `tools/kb.py check` and `cli.py proposal-check`, which refuses the whole change set if it sets `status: reviewed`, edits a certified query, or touches anything outside `analytics-reference/`, `execution/`, `system/reports/`, the index, and the checks' watermark.
+3. pushes a `kb-checks/<check>-<date>` branch and opens **one PR per check**. Its description lists every code: what was applied, and what needs the owner's input. If last run's PR for that check is still open, it links that one instead of opening another.
+
+The owner reviews the PR with the same `review-kb-checks` skill. Accept keeps a change, reject reverts it with a reason, and refine edits it. The skill records each decision in the ledger on that branch, so the decisions merge with the fixes, and the owner merges. Applying a fix to a branch isn't accepting it: agreement and autonomy still count only people's decisions.
+
+The agent never sees the token: `agent_run` removes it from every agent's environment, the checkout doesn't keep credentials, and only `propose.sh` pushes. Protect the default branch so that pull requests need a review.
+
 ### 8. The review ledger
 `system/state/review-ledger.jsonl`, one line per decision:
 
 ```json
-{"ts": "2026-11-22T14:05:00Z", "ref": "SCH-902bfe", "check": "schema-integrity", "kind": "missing_table",
- "where": "analytics.fct_nrr_monthly", "severity": "high", "recommended_action": "accept", "confidence": "medium",
- "reviewer_agent_action": "accept", "human_action": "accept", "decided_by": "ben", "source": "human",
- "reason": "", "refinement": "", "pr": "kb-review/2026-11-22", "minutes": 2}
+{"ts": "2026-11-23T09:14:00Z", "ref": "SCH-902bfe", "check": "schema-integrity", "kind": "missing_table",
+ "where": "analytics.fct_nrr_monthly", "severity": "high", "recommended_action": "refine", "confidence": "high",
+ "reviewer_agent_action": "refine", "human_action": "refine", "decided_by": "maya.chen", "source": "human",
+ "reason": "", "refinement": "It's _v2. Finance re-certifies the NRR query on _v2 before the metric moves.",
+ "pr": "kb-review/2026-11-23", "minutes": 6}
 ```
 
 It's append-only. **Agreement** counts only the *first* human decision on each finding, because that's the moment a person judged the system's original recommendation. A later accept after a refine is history, not a second vote.
@@ -143,7 +167,7 @@ semantic-integrity/competing_definition           12   100%    0   0  12    1  n
 semantic-integrity/unlinked_mention               24    96%   23   1   0    1  READY to take off the training wheels: add it to autonomy.auto_accept to auto-accept
 ```
 
-(The example ships with eight weeks of **simulated** decisions, marked `"simulated": true`, so these commands have something to show. Delete the file to start fresh.)
+An excerpt. The example ships with eight weeks of **simulated** decisions by three fictional reviewers, every line marked `"simulated": true`, so these commands have something to show. `system/fixtures/simulate_ledger.py` generates them; delete the ledger to start fresh.
 
 ## The learning loop
 
@@ -178,37 +202,47 @@ The thresholds are suggestions, all in `system/config.json → autonomy`.
 
 ## Running it locally
 
+Works in bash and zsh:
+
 ```bash
 cd examples/lumen
-GT="python3 ../../tools/runtime/cli.py"
+canonical() { python3 ../../tools/runtime/cli.py "$@"; }
 
 CATALOG=system/fixtures/catalog.json system/jobs/pipeline.sh schema-integrity   # check → reviewer → summary (dry run)
 system/jobs/pipeline.sh semantic-integrity
-$GT findings .                        # what's waiting, with codes
-$GT show . SCH-902bfe                 # one finding, both opinions, history
-$GT record . SCH-902bfe accept --by ben --minutes 2
-$GT learn .                           # update calibration + lessons
-$GT stats .                           # agreement per check and kind
-$GT autonomy .                        # levels, and what would auto-accept now
+canonical findings .                        # what's waiting, with codes
+canonical show . SCH-902bfe                 # one finding, both opinions, history
+canonical record . SCH-902bfe refine --by maya.chen --refinement "It's _v2, and finance re-certifies the query first"
+canonical learn .                           # update calibration + lessons
+canonical stats .                           # agreement per check and kind
+canonical autonomy .                        # levels, and what would auto-accept now
+
+# The agent half, without an LLM: a stand-in agent prints a canned reply
+AGENT_CMD=system/fixtures/fake-agent.sh FAKE_AGENT_REPLY=system/fixtures/agent-replies/analytical-gaps.json \
+  system/jobs/run.sh analytical-gaps
 ```
 
-Add `AGENT_CMD="claude -p"` (or any other agent command) to run the agent passes and the reviewer agent. Add `--send` plus `CANONICAL_SLACK_WEBHOOK_URL` to post for real.
+Set `AGENT_CMD="claude -p --allowedTools Read,Grep,Glob"` (or any other agent command) to run the real agent passes and the reviewer agent. Add `--send` plus `CANONICAL_SLACK_WEBHOOK_URL` to post for real, and `--propose` plus `CANONICAL_GH_TOKEN` to open a pull request.
+
+These commands rewrite the committed reports and `INDEX.md` with today's date, and `record` appends to the ledger. To go back to the example as shipped: `git checkout -- examples/lumen`.
 
 ## Mapping to this repo
 
 | Layer | Where |
 |---|---|
 | Scheduler + sandbox | `.github/workflows/kb-checks.yml` (dry run by default) · cadences in `system/schedule.md` |
-| Job entry points | `system/jobs/run.sh <check>` (one check) · `system/jobs/pipeline.sh <check>` (check → reviewer → delivery) |
+| Job entry points | `system/jobs/run.sh <check>` (one check) · `system/jobs/pipeline.sh <check>` (check → reviewer → optional PR → delivery) · `system/jobs/propose.sh <check>` (the PR) |
 | Check prompts | `system/prompts/` |
 | Deterministic passes | `tools/checks/` |
 | Report format | `tools/checks/common.py` (`Finding`) |
 | Connections and scopes | `system/config.json` |
 | Delivery | `tools/runtime/delivery.py` |
 | Review skill | `execution/skills/review-kb-checks/SKILL.md` |
+| Check agents (checks 2–5) | `system/prompts/<check>.md` · `cli.py check-prompt` / `ingest-findings` |
 | Reviewer agent (Level 1) | `system/prompts/reviewer.md` · `cli.py reviewer-prompt` / `ingest-review` |
+| Fix agent and the run's PR | `system/prompts/apply-fixes.md` · `cli.py fix-prompt` / `ingest-fixes` / `proposal-check` / `pr-body` |
 | Ledger, learning, autonomy | `system/state/review-ledger.jsonl` · `tools/runtime/ledger.py`, `autonomy.py` · `cli.py` |
 
-**Not built yet:** checks 4–5 haven't been run against live GitHub, Slack, and Drive. Auto-accepted fixes are applied by the review skill rather than by an unattended write-enabled agent. Delivery adapters beyond Slack (Teams, email, GitHub issue) are one function each, but none are written.
+**Not built yet:** checks 4–5 haven't been run against live GitHub, Slack, and Drive; their sample reports come from canned replies. Auto-accepted (Level 2) fixes are still applied by the review skill after one confirmation, not merged by the run. Delivery adapters beyond Slack (Teams, email, GitHub issue) are one function each, but none are written.
 
 Next: [07 — Adoption](07-adoption.md)

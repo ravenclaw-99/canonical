@@ -21,4 +21,4 @@ Each artifact has frontmatter with an `id` (e.g. `metric.arr`). Body text links 
 4. **Read the caveats and known issues** of everything you touch before you answer.
 5. **Check `analytics-reference/history/`** for prior work before starting new analysis. If it isn't there, the `find-prior-analyses` skill also searches Slack, Drive, GitHub, and agent memory.
 6. **State your confidence** (low, medium, or high) and say why.
-7. **Write back as drafts.** New or edited artifacts get `status: draft` and go through a pull request. Only humans set `reviewed`.
+7. **Write back through pull requests.** New artifacts start as `status: draft`. Editing an existing artifact doesn't change its status: the person who merges the pull request is its reviewer. Only people set `reviewed` or certify a query.

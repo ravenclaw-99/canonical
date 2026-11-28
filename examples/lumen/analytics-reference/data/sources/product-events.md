@@ -19,6 +19,7 @@ tags: [product, usage]
 
 ## Tables
 - `raw_events.tracks`, `raw_events.identifies`
+- Modeled: `analytics.fct_user_activity_daily` (user × day, with `first_active_date` and `is_internal`) and `analytics.fct_sessions_daily` (one row per session)
 
 ## Known issues
 - **Workspaces ≠ customers.** One billing account can own several workspaces. Join through `dim_workspace_customer`, never on email domain.

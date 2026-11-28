@@ -40,7 +40,7 @@ your-kb/
 | 4 | **Proactive enrichment** | weekly | Merged PRs, launches, and decisions in Slack and decks that the knowledge base doesn't reflect yet |
 | 5 | **Analytical gaps** | weekly | Analysis people keep doing that isn't captured as a metric or skill. It asks the team whether to add it |
 
-Every check is **human-in-the-loop** to start. Each finding gets a reference code and a recommended **accept / reject / refine**. A summary of each check goes to Slack for everyone to see. The knowledge-base owner then runs a **review skill** in their own LLM tool to talk each finding through and turn the accepted fixes into one pull request. A review ledger records every decision. Rejected findings stay rejected, recommendations recalibrate toward what people actually decide, and kinds of finding that reach 90%+ agreement become eligible to auto-accept. See [docs/05-system.md](docs/05-system.md) and [docs/06-runtime.md](docs/06-runtime.md).
+Every check is **human-in-the-loop** to start. Each finding gets a reference code and a recommended **accept / reject / refine**. A summary of each check goes to Slack for everyone to see. The knowledge-base owner then runs a **review skill** in their own LLM tool to talk each finding through and turn the accepted fixes into one pull request. Optionally, the scheduled run opens that pull request itself, with the fixes it can apply exactly as written, and a person reviews and merges it. A review ledger records every decision. Rejected findings stay rejected, recommendations recalibrate toward what people actually decide, and kinds of finding that reach 90%+ agreement become eligible to auto-accept. See [docs/05-system.md](docs/05-system.md) and [docs/06-runtime.md](docs/06-runtime.md).
 
 The runtime is vendor-neutral: any scheduler, any sandbox, any agent CLI (frontier or open-source), any read-only MCP servers. A reference implementation runs on GitHub Actions and works end to end on the example without accounts or API keys.
 
@@ -73,13 +73,19 @@ CATALOG=system/fixtures/catalog.json system/jobs/run.sh schema-integrity
 system/jobs/run.sh semantic-integrity
 system/jobs/run.sh cohesion-redundancy
 
+# Checks 4-5 are agent-only. A stand-in agent prints a canned reply, so this runs without an LLM
+AGENT_CMD=system/fixtures/fake-agent.sh FAKE_AGENT_REPLY=system/fixtures/agent-replies/analytical-gaps.json \
+  system/jobs/run.sh analytical-gaps
+
 # The runtime: one summary per check (printed, not posted), the review queue, and the learning loop
 python3 ../../tools/runtime/cli.py notify . --to slack     # dry run unless --send and a webhook are set
 python3 ../../tools/runtime/cli.py findings .              # open findings with their reference codes
 python3 ../../tools/runtime/cli.py stats .                 # agreement with human reviewers (simulated history)
 ```
 
-To start your own, copy `templates/` and follow [docs/07-adoption.md](docs/07-adoption.md).
+Start with `tools/kb.py check`, then read `examples/lumen/system/reports/`, which holds what all five checks found. The commands above rewrite those reports and `INDEX.md` with today's date; `git checkout -- examples/lumen` puts the example back.
+
+To start your own, copy `templates/` and follow [docs/07-adoption.md](docs/07-adoption.md), which also covers running the checks on your own knowledge base.
 
 ## Repository layout
 
@@ -97,7 +103,7 @@ examples/lumen/             A worked example: a fictional B2B SaaS company
 tools/kb.py                 Validator + indexer (stdlib only)
 tools/checks/               Deterministic passes for checks 1–3
 tools/runtime/              Delivery, review ledger, learning loop, autonomy ladder
-.github/workflows/          CI, plus a scheduled run of the checks (dry run by default)
+.github/workflows/          CI, plus a scheduled run of the checks (dry run by default; can open PRs)
 ```
 
 ## Status

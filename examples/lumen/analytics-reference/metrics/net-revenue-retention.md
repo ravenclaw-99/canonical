@@ -9,7 +9,7 @@ unit: percent
 grain: trailing 12 months, company
 direction: up_is_good
 implementation: analytics.fct_nrr_monthly
-depends_on: [metric.arr, entity.customer]
+depends_on: [metric.arr, entity.customer, query.fct-nrr-monthly]
 tags: [revenue, retention, board]
 ---
 
@@ -18,6 +18,9 @@ Of the ARR we had from customers 12 months ago, what share do those same custome
 
 ## Formula
 `NRR = ARR_today(cohort) / ARR_12mo_ago(cohort)`, where the cohort is every [[entity.customer]] active 12 months ago.
+
+## Certified query
+[[query.fct-nrr-monthly]], which reconciles to the board pack within ±0.3 points.
 
 ## Caveats
 - New customers acquired in the window are **excluded** by construction.

@@ -1,6 +1,7 @@
 {
   "check": "cohesion-redundancy",
-  "date": "2026-11-22",
+  "date": "2026-11-28",
+  "title": "Organizational cohesion & redundancy report (deterministic pass)",
   "counts": {
     "high": 0,
     "medium": 1,
@@ -21,10 +22,12 @@
       "confidence": "medium",
       "id": "COH-d3d570",
       "basis": "calibrated: humans chose refine on 10 of the last 14 near_duplicate findings",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     }
   ],
   "suppressed": [],
-  "artifacts": 33,
-  "passages_compared": 154
+  "artifacts": 36,
+  "passages_compared": 170
 }

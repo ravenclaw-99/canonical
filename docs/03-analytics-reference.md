@@ -60,7 +60,7 @@ Types are ordered from fundamental to derived. An artifact may only `depend_on` 
 | 0 | `register` | `system` | What this is · the register table · Rules |
 | 0 | `tooling` | `system` | Connection · What works · Gotchas (lives in `execution/tooling/`) |
 | 1 | `entity` | `grain`, `primary_key` | Definition · Identifiers across sources · Edge cases |
-| 2 | `query` | `certified_by`, `certified_on`, `warehouse_object` | What it returns · SQL · Validation |
+| 2 | `query` | `certified_by`, `certified_on`, `warehouse_object` (and `certified_sha`, below) | What it returns · SQL · Validation |
 | 3 | `metric` | `unit`, `grain` | Definition · Formula · Caveats · History |
 | 4 | `model` | `kind` | Relationships · Assumptions · Sensitivities |
 | 4 | `framework` | none | What it is · When to use it · How we apply it · Pitfalls |
@@ -73,13 +73,13 @@ Use `[[id]]` in body text to link anywhere. These are Obsidian-compatible wiki l
 
 ## Certification
 
-A certified query is the **only** sanctioned way to compute its metric. Certifying it means a named owner has reconciled it against an independent source (for example, ARR against the billing system's MRR report) and recorded the reconciliation under **Validation**. If the query changes after `certified_on`, the checker warns until someone re-certifies it.
+A certified query is the **only** sanctioned way to compute its metric. Certifying it means a named owner has reconciled it against an independent source (for example, ARR against the billing system's MRR report) and recorded the reconciliation under **Validation**. When you certify, record the SQL's fingerprint: `python3 tools/kb.py sql-hash <file>` prints it, and it goes in `certified_sha`. From then on the checker warns if the SQL changes at all, whether or not anyone bumped `updated`, until someone re-certifies it. It also warns when `updated` is later than `certified_on`, and when a query has no `certified_sha` yet.
 
 ## What the checker enforces
 
 `python3 tools/kb.py check <kb_root>`
 
 - **Errors:** missing required fields, unknown types, duplicate ids, broken `depends_on` or `[[links]]` (including links inside skills), dependencies pointing up a level.
-- **Warnings:** unowned artifacts, drafts older than 30 days, queries changed after certification, decisions past their review date, artifacts nothing links to.
+- **Warnings:** unowned artifacts, drafts older than 30 days, certified queries whose SQL changed since certification, decisions past their review date, artifacts nothing links to.
 
 Next: [04 — Execution](04-execution.md)

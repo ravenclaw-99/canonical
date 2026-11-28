@@ -1,6 +1,7 @@
 {
   "check": "semantic-integrity",
-  "date": "2026-11-22",
+  "date": "2026-11-28",
+  "title": "Semantic integrity report (deterministic pass)",
   "counts": {
     "high": 1,
     "medium": 0,
@@ -20,7 +21,9 @@
       "confidence": "high",
       "id": "SEM-182724",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "low",
@@ -35,7 +38,9 @@
       "confidence": "high",
       "id": "SEM-5500e8",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "low",
@@ -50,7 +55,9 @@
       "confidence": "high",
       "id": "SEM-fb5e56",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "low",
@@ -65,7 +72,9 @@
       "confidence": "high",
       "id": "SEM-8aba47",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "low",
@@ -80,7 +89,9 @@
       "confidence": "high",
       "id": "SEM-605e02",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "low",
@@ -95,7 +106,9 @@
       "confidence": "high",
       "id": "SEM-854cd3",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     }
   ],
   "suppressed": [],
@@ -103,6 +116,7 @@
     "ARR": [
       "metric.arr",
       "analytics-reference/data/certified-queries/fct-arr-daily.md",
+      "analytics-reference/data/certified-queries/fct-nrr-monthly.md",
       "analytics-reference/data/entities/subscription.md",
       "analytics-reference/data/key-tables.md",
       "analytics-reference/data/sources/stripe.md",
@@ -121,6 +135,7 @@
     ],
     "NRR": [
       "metric.net-revenue-retention",
+      "analytics-reference/data/certified-queries/fct-nrr-monthly.md",
       "analytics-reference/history/analyses/2026-09-churn-by-cohort.md",
       "execution/skills/board-prep-pivot/SKILL.md"
     ],
@@ -136,7 +151,8 @@
       "execution/skills/board-prep-pivot/SKILL.md"
     ],
     "DAU": [
-      "metric.dau"
+      "metric.dau",
+      "analytics-reference/metrics/sessions-per-user.md"
     ],
     "active user": [
       "metric.dau",
@@ -148,6 +164,9 @@
     "LMDI": [
       "framework.lmdi",
       "execution/skills/board-prep-pivot/SKILL.md"
+    ],
+    "D7 retention": [
+      "metric.d7-retention"
     ]
   }
 }

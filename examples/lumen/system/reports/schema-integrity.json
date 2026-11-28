@@ -1,6 +1,7 @@
 {
   "check": "schema-integrity",
-  "date": "2026-11-22",
+  "date": "2026-11-28",
+  "title": "Schema integrity report",
   "counts": {
     "high": 2,
     "medium": 2,
@@ -20,22 +21,28 @@
       "confidence": "medium",
       "id": "SCH-3eb1e7",
       "basis": "check",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "high",
       "kind": "missing_table",
       "where": "analytics.fct_nrr_monthly",
       "message": "`analytics.fct_nrr_monthly` is referenced in the knowledge base but no longer exists in the warehouse",
-      "proposed_fix": "It looks like it was renamed to `analytics.fct_nrr_monthly_v2`. Update the references and re-validate.",
+      "proposed_fix": "It looks like it was renamed to `analytics.fct_nrr_monthly_v2`. Update the references and re-validate. A certified query uses it, so its owner must re-certify: `analytics-reference/data/certified-queries/fct-nrr-monthly.md`.",
       "evidence": [
+        "referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:11`",
+        "referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:17`",
         "referenced at `analytics-reference/metrics/net-revenue-retention.md:11`"
       ],
-      "recommended_action": "accept",
-      "confidence": "medium",
+      "recommended_action": "refine",
+      "confidence": "high",
       "id": "SCH-902bfe",
       "basis": "check",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "medium",
@@ -48,7 +55,9 @@
       "confidence": "high",
       "id": "SCH-04c433",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     },
     {
       "severity": "medium",
@@ -61,10 +70,12 @@
       "confidence": "high",
       "id": "SCH-12a282",
       "basis": "default",
-      "status": "open"
+      "status": "open",
+      "origin": "code",
+      "details": {}
     }
   ],
   "suppressed": [],
-  "tables_referenced": 14,
-  "tables_in_catalog": 14
+  "tables_referenced": 16,
+  "tables_in_catalog": 16
 }
