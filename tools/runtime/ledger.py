@@ -9,7 +9,7 @@ One line looks like this:
     {"ts": "2026-11-22T14:05:00Z", "ref": "SCH-3f2a1b", "check": "schema-integrity",
      "kind": "missing_table", "where": "analytics.fct_nrr_monthly", "severity": "high",
      "recommended_action": "accept", "confidence": "medium", "reviewer_agent_action": "accept",
-     "human_action": "accept", "decided_by": "ben", "source": "human",
+     "human_action": "accept", "decided_by": "maya.chen", "source": "human",
      "reason": "", "refinement": "", "pr": "https://github.com/...", "minutes": 3}
 
 `source` is "human" for a person's decision and "auto" for a Level 2 auto-accept. Agreement

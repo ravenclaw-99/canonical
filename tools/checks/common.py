@@ -30,6 +30,8 @@ class Finding:
     id: str = ""  # stable reference code, e.g. SCH-3f2a1b (filled by write_report)
     basis: str = ""  # where the recommendation came from: default | check | calibrated: ...
     status: str = ""  # open | accepted | refined (from the review ledger; rejected ones are hidden)
+    origin: str = "code"  # code: the deterministic pass in tools/checks/ · agent: the LLM pass (cli.py ingest-findings)
+    details: dict = field(default_factory=dict)  # check-specific extras, e.g. a gap's importance score and draft stub
 
 
 # What the system recommends the reviewer do, per finding kind, unless a check overrides it.
@@ -94,7 +96,9 @@ def write_report(root: Path, check: str, title: str, findings: list[Finding], ex
         f.id = ledger.finding_ref(check, f.kind, f.where)
         cal = calibration.get(autonomy.key(check, f.kind))
         if f.recommended_action:
-            f.basis = "check"  # the check chose this recommendation for this specific finding
+            # The check (or the agent) chose this recommendation for this specific finding. Keep an
+            # existing basis when a report is re-written, e.g. when agent findings are merged in.
+            f.basis = f.basis or ("agent" if f.origin == "agent" else "check")
         elif cal:
             f.recommended_action, f.confidence, f.basis = cal["recommended_action"], cal["confidence"], cal["basis"]
         else:
@@ -112,7 +116,8 @@ def write_report(root: Path, check: str, title: str, findings: list[Finding], ex
     base = out_dir / f"{check}"
     counts = {s: sum(f.severity == s for f in findings) for s in SEVERITY_ORDER}
 
-    payload = {"check": check, "date": today, "counts": counts, "findings": [asdict(f) for f in findings],
+    payload = {"check": check, "date": today, "title": title, "counts": counts,
+               "findings": [asdict(f) for f in findings],
                "suppressed": [asdict(f) for f in suppressed]}
     if extra:
         payload.update(extra)
@@ -132,14 +137,18 @@ def write_report(root: Path, check: str, title: str, findings: list[Finding], ex
         lines.append("No findings. ✅")
     for i, f in enumerate(findings, 1):
         lines += [f"### {i}. `{f.id}` [{f.severity}] {f.message}", "", f"- **Where:** `{f.where}`", f"- **Kind:** `{f.kind}`"]
+        if f.origin == "agent":
+            lines.append("- **Found by:** the agent pass")
         if f.proposed_fix:
             lines.append(f"- **Proposed fix:** {f.proposed_fix}")
         why = f"; {f.basis}" if f.basis.startswith("calibrated") else ""
         lines.append(f"- **Recommended action:** **{f.recommended_action}** ({f.confidence} confidence{why})")
         if f.status != "open":
             lines.append(f"- **Review status:** {f.status}")
-        for e in f.evidence:
-            lines.append(f"  - {e}")
+        if f.evidence:
+            lines.append("- **Evidence:**")
+            lines += [f"  - {e}" for e in f.evidence]
+        lines += _details_md(f.details)
         lines.append("")
     if suppressed:
         lines += [f"_{len(suppressed)} finding(s) hidden because a reviewer rejected them earlier: "
@@ -148,6 +157,28 @@ def write_report(root: Path, check: str, title: str, findings: list[Finding], ex
     print(f"{check}: {counts['high']} high · {counts['medium']} medium · {counts['low']} low"
           f"{f' · {len(suppressed)} hidden (rejected before)' if suppressed else ''} → {base.with_suffix('.md').relative_to(root)}")
     return base
+
+
+def _details_md(details: dict) -> list[str]:
+    """Render a finding's check-specific extras. Multi-line text (a drafted stub, a message) is fenced."""
+    out = []
+    for k, v in details.items():
+        label = k.replace("_", " ").capitalize()
+        if isinstance(v, dict) and not any(isinstance(x, str) and "\n" in x for x in v.values()):
+            out.append(f"- **{label}:** " + " · ".join(f"{dk.replace('_', ' ')}: {dv}" for dk, dv in v.items()))
+        elif isinstance(v, dict):
+            out.append(f"- **{label}:**")
+            for dk, dv in v.items():
+                if isinstance(dv, str) and "\n" in dv:
+                    out += [f"  - {dk.replace('_', ' ')}:", "", "    ````markdown",
+                            *(f"    {line}" for line in dv.splitlines()), "    ````", ""]
+                else:
+                    out.append(f"  - {dk.replace('_', ' ')}: {dv}")
+        elif isinstance(v, str) and "\n" in v:
+            out += [f"- **{label}:**", "", *(f"  > {line}" for line in v.splitlines()), ""]
+        else:
+            out.append(f"- **{label}:** {v}")
+    return out
 
 
 def exit_code(findings: list[Finding], strict: bool) -> int:

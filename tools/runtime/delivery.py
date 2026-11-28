@@ -57,7 +57,7 @@ def report_link(check: str) -> str:
     return f"`{path}`"
 
 
-def render(root, check: str, top: int = 5) -> str | None:
+def render(root, check: str, top: int = 5, pr_url: str = "") -> str | None:
     """The summary text for one check (Slack mrkdwn), or None if the check hasn't run."""
     report = ledger.load_report(root, check)
     if report is None:
@@ -94,6 +94,8 @@ def render(root, check: str, top: int = 5) -> str | None:
         lines.append(f"• `{f['id']}` {SEVERITY_ICON[f['severity']]} {_short(f['message'])} {rec}{tag}")
     if len(findings) > top:
         lines.append(f"_…and {len(findings) - top} more in the full report._")
+    if pr_url:
+        lines.append(f"Proposed fixes: <{pr_url}|pull request> (a person reviews and merges it)")
     lines += [
         f"Full report: {report_link(check)}",
         "To act on a finding, run the `review-kb-checks` skill in your LLM tool and give it the code"
@@ -115,7 +117,7 @@ def send_slack(text: str, webhook: str) -> None:
             raise SystemExit(f"Slack webhook returned HTTP {resp.status}")
 
 
-def deliver(root, checks: list[str], to: str = "stdout", send: bool = False) -> int:
+def deliver(root, checks: list[str], to: str = "stdout", send: bool = False, pr_url: str = "") -> int:
     webhook = os.environ.get(WEBHOOK_ENV, "")
     live = send and to == "slack" and bool(webhook)
     if to == "slack" and not live:
@@ -123,7 +125,7 @@ def deliver(root, checks: list[str], to: str = "stdout", send: bool = False) -> 
         print(f"[dry run: {why}; printing instead of posting to Slack]\n")
     sent = 0
     for check in checks:
-        text = render(root, check)
+        text = render(root, check, pr_url=pr_url)
         if text is None:
             continue
         if live:

@@ -7,15 +7,30 @@
 #
 # Safe by default: with no repo variables or secrets set, this runs the deterministic checks on the
 # example, prints the Slack summaries to the job log, and uploads the reports as an artifact.
-# Nothing is posted, nothing is committed, and no LLM is called.
+# Nothing is posted, nothing is pushed, no pull request is opened, and no LLM is called.
 #
 # Going live (all optional, all in Settings → Secrets and variables → Actions):
-#   variable AGENT_CMD         e.g. `claude -p --allowedTools Read,Grep,Glob`, `codex exec`, `llm -m <model>`
+#   variable AGENT_CMD         e.g. `claude -p --allowedTools Read,Grep,Glob`, `codex exec`, `llm -m <model>`.
+#                              Check and reviewer agents only read and print; the runtime writes the reports.
 #   variable AGENT_INSTALL     command that installs it, e.g. `npm i -g @anthropic-ai/claude-code`
 #   secret   ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY   whichever your agent needs
 #   secret   CANONICAL_SLACK_WEBHOOK_URL   a Slack incoming webhook for the channel
-#   variable CANONICAL_SEND  set to `true` to actually post (otherwise it stays a dry run)
+#   variable CANONICAL_SEND    set to `true` to actually post (otherwise it stays a dry run)
 #   secret   WAREHOUSE_URL     read-only connection string, if you replace the fixture catalog below
+#
+# Pull requests from the run (optional; docs/06-runtime.md → "Pull requests from the run"):
+#   variable CANONICAL_PROPOSE `true`: each run opens at most one PR per check with the fixes it can apply
+#                              exactly as written. A person reviews and merges it.
+#   variable FIX_AGENT_CMD     an agent that may edit files, e.g. `claude -p --allowedTools Read,Grep,Glob,Edit,Write`
+#   secret   CANONICAL_PR_TOKEN  optional: a fine-grained token or GitHub App token (contents + pull requests: write).
+#                              Without it, the workflow's own token is used. Then turn on "Allow GitHub Actions to
+#                              create and approve pull requests" (Settings → Actions → General), and note that PRs
+#                              opened with that token don't trigger other workflows, so CI won't run on them.
+#   Protect the default branch so pull requests need a review. No agent ever sees either token.
+#
+# Your own knowledge base (docs/07-adoption.md):
+#   variable CANONICAL_KB_ROOT  folder of the knowledge base in this repo (default: examples/lumen)
+#   variable CANONICAL_TOOLS    absolute path to Canonical's tools/ (default: .canonical/tools or ../../tools)
 name: knowledge-base checks (scheduled)
 
 on:
@@ -32,9 +47,17 @@ on:
         description: "Post to Slack (also needs the webhook secret)"
         type: boolean
         default: false
+      propose:
+        description: "Open a pull request per check (also needs FIX_AGENT_CMD or AGENT_CMD)"
+        type: boolean
+        default: false
 
+# Write access exists for one script only: system/jobs/propose.sh pushes a kb-checks/* branch and opens
+# the pull request, and only when CANONICAL_PROPOSE is on. The checkout keeps no credentials, and the
+# token is removed from every agent's environment (agent_run in system/jobs/_env.sh).
 permissions:
-  contents: read # read-only: the run can't push to the repo
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: kb-checks
@@ -46,17 +69,22 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: examples/lumen # your knowledge-base root
+        working-directory: ${{ vars.CANONICAL_KB_ROOT || 'examples/lumen' }}
     env:
       AGENT_CMD: ${{ vars.AGENT_CMD }}
+      FIX_AGENT_CMD: ${{ vars.FIX_AGENT_CMD }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      CANONICAL_TOOLS: ${{ vars.CANONICAL_TOOLS }}
       CANONICAL_DELIVERY: slack
       CANONICAL_SLACK_WEBHOOK_URL: ${{ secrets.CANONICAL_SLACK_WEBHOOK_URL }}
       CANONICAL_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      CANONICAL_BASE_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # only propose.sh pushes, with its own one-off credential
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -84,27 +112,32 @@ jobs:
         if: env.AGENT_CMD != ''
         run: ${{ vars.AGENT_INSTALL }}
 
-      - name: Run checks → reviewer agent → summary
+      - name: Run checks → reviewer agent → pull request (optional) → summary
         env:
           SEND: ${{ (inputs.send || vars.CANONICAL_SEND == 'true') && '--send' || '' }}
+          PROPOSE: ${{ (inputs.propose || vars.CANONICAL_PROPOSE == 'true') && '--propose' || '' }}
+          # Only set when pull requests are on. propose.sh is the only thing that uses it.
+          CANONICAL_GH_TOKEN: ${{ (inputs.propose || vars.CANONICAL_PROPOSE == 'true') && (secrets.CANONICAL_PR_TOKEN || github.token) || '' }}
         run: |
-          python3 ../../tools/kb.py check .
+          source system/jobs/_env.sh
+          python3 "$TOOLS/kb.py" check .
           for check in ${{ steps.pick.outputs.checks }}; do
             echo "::group::$check"
-            system/jobs/pipeline.sh "$check" $SEND
+            system/jobs/pipeline.sh "$check" $SEND $PROPOSE
             echo "::endgroup::"
           done
 
       - name: Learning-loop status
         run: |
-          python3 ../../tools/runtime/cli.py stats .
-          python3 ../../tools/runtime/cli.py autonomy .
+          source system/jobs/_env.sh
+          "${CLI[@]}" stats .
+          "${CLI[@]}" autonomy .
 
       - name: Keep the reports
         # Reviewers download these (the review-kb-checks skill does it with `gh run download`).
-        # To commit reports to the repo instead, give the job `contents: write` and add a commit step.
+        # With pull requests on, each check's reports are also committed on its kb-checks/* branch.
         uses: actions/upload-artifact@v4
         with:
           name: kb-check-reports
-          path: examples/lumen/system/reports/
+          path: ${{ vars.CANONICAL_KB_ROOT || 'examples/lumen' }}/system/reports/
           retention-days: 30

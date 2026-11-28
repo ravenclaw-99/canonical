@@ -71,23 +71,29 @@ def main() -> int:
         for lineno, line in enumerate(full_text(d).splitlines(), 1):
             for schema, table in table_ref.findall(line):
                 refs[f"{schema}.{table}"].append(f"{rel(root, d)}:{lineno}")
+    query_paths = {rel(root, d) for d in docs if d.type == "query"}
     for table, places in sorted(refs.items()):
         if table in catalog:
             continue
         schema = table.split(".")[0]
         candidates = [t for t in catalog if t.startswith(schema + ".")]
         close = difflib.get_close_matches(table, candidates, n=1, cutoff=0.75)
+        fix = (f"It looks like it was renamed to `{close[0]}`. Update the references and re-validate."
+               if close else "Find what replaced it (check recent pipeline PRs) or deprecate the references.")
+        certified = sorted({p.split(":")[0] for p in places} & query_paths)
+        if certified:
+            # A certified query is affected: only its owner can change it, by re-certifying.
+            fix += " A certified query uses it, so its owner must re-certify: " + ", ".join(f"`{c}`" for c in certified) + "."
         findings.append(
             Finding(
                 severity="high",
                 kind="missing_table",
                 where=table,
                 message=f"`{table}` is referenced in the knowledge base but no longer exists in the warehouse",
-                proposed_fix=(f"It looks like it was renamed to `{close[0]}`. Update the references and re-validate."
-                              if close else "Find what replaced it (check recent pipeline PRs) or deprecate the references."),
+                proposed_fix=fix,
                 evidence=[f"referenced at `{p}`" for p in places],
-                recommended_action="accept" if close else "refine",
-                confidence="medium" if close else "high",
+                recommended_action="accept" if close and not certified else "refine",
+                confidence="medium" if close and not certified else "high",
             )
         )
 

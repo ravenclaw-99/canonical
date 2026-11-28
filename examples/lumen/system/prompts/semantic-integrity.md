@@ -27,4 +27,4 @@ Look for contradictions between any two claims anywhere in the knowledge base, n
 List any term defined in two or more places that is **not** in `canonical_terms`. Propose a canonical artifact for it and the config entry.
 
 ## Output
-Follow the output contract in `_shared-rules.md`, merging with the deterministic findings, and use these kinds: `conflicting_usage`, `sql_definition_mismatch`, `contradiction`, `candidate_canonical_term`. For each conflict, quote both sides and say which one is right **according to the canonical artifact**. If the canonical artifact itself looks wrong, say so, with severity `high`.
+Follow the output contract in `_shared-rules.md`. Report only what the deterministic pass didn't already find (its findings are listed at the end of this prompt); the runtime merges the two. Use these kinds: `conflicting_usage`, `sql_definition_mismatch`, `contradiction`, `candidate_canonical_term`. For each conflict, quote both sides and say which one is right **according to the canonical artifact**. If the canonical artifact itself looks wrong, say so, with severity `high`.

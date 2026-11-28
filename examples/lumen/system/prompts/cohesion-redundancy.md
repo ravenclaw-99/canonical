@@ -27,4 +27,4 @@ The deterministic pass only catches near-verbatim duplicates. Look for:
 For each one, propose **where the knowledge should live** (the most fundamental artifact) and the exact text to replace the copies with a link.
 
 ## Output
-Follow the output contract in `_shared-rules.md`, merging with the deterministic findings. Use these kinds: `hard_to_find`, `agents_md_stale`, `scattered`, `split_candidate`, `paraphrased_duplicate`, `merge_candidate`, `skill_restates_definition`. Report the findability score: questions answered in ≤ 4 opens, out of 15.
+Follow the output contract in `_shared-rules.md`. Report only what the deterministic pass didn't already find (its findings are listed at the end of this prompt); the runtime merges the two. Use these kinds: `hard_to_find`, `agents_md_stale`, `scattered`, `split_candidate`, `paraphrased_duplicate`, `merge_candidate`, `skill_restates_definition`. Report the findability score as a top-level `"findability"` key next to `findings`: questions answered in ≤ 4 opens, out of 15, and the questions that took longer.

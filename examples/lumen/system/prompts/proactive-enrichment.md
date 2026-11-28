@@ -3,7 +3,7 @@
 **Goal:** catch every change in the business, product, and data platform that the knowledge base should reflect, before it goes stale.
 
 ## Inputs (read only what `system/config.json` → `enrichment` allows)
-- **GitHub:** every PR merged to production since the last run (`system/state/last-run.json`) in the configured repositories: data pipelines (Airflow DAGs, dbt models), application code (launches, feature flags, tracking-plan changes), and migrations.
+- **GitHub:** every PR merged to production since the last run (the watermark in `system/state/last-run.json`; the runtime moves it forward once your reply is saved) in the configured repositories: data pipelines (Airflow DAGs, dbt models), application code (launches, feature flags, tracking-plan changes), and migrations.
 - **Slack:** messages since the last run in the configured channels.
 - **Google Drive:** key decks and running documents in the configured folders that were modified since the last run.
 
@@ -24,7 +24,6 @@
 2. Throw out signals that are already reflected, or that don't change any analytical fact.
 3. For each remaining signal, propose the smallest correct change: name the target artifact, the exact edit, and the evidence link.
 4. Group the proposals by target artifact so the owners can review them in one pass.
-5. Update `system/state/last-run.json` with this run's watermark.
 
 ## Output
-Follow the output contract in `_shared-rules.md`. Use these kinds: `schema_change`, `pipeline_change`, `product_launch`, `tracking_change`, `definition_change`, `decision`, `vendor`. A definition change agreed in conversation is always `high` and goes to the canonical artifact's owner. Never apply it yourself.
+Follow the output contract in `_shared-rules.md`. Use these kinds: `schema_change`, `pipeline_change`, `product_launch`, `tracking_change`, `definition_change`, `decision`, `vendor`. A definition change agreed in conversation is always `high`, recommended **refine**, and goes to the canonical artifact's owner; it never graduates to auto-accept. Put the signal itself (PR number, channel and date, document title) in `evidence`, quoted briefly.

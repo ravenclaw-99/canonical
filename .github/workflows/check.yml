@@ -9,12 +9,24 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 tools/kb.py check examples/lumen
+      - run: python3 tools/kb.py check templates
+      - name: job scripts parse
+        run: for f in examples/lumen/system/jobs/*.sh examples/lumen/system/fixtures/*.sh; do bash -n "$f"; done
       - name: run deterministic system checks on the example
         working-directory: examples/lumen
         run: |
           CATALOG=system/fixtures/catalog.json system/jobs/run.sh schema-integrity
           system/jobs/run.sh semantic-integrity
           system/jobs/run.sh cohesion-redundancy
+      - name: agent path smoke test (a stand-in agent prints canned replies; no LLM)
+        working-directory: examples/lumen
+        run: |
+          for c in proactive-enrichment analytical-gaps; do
+            AGENT_CMD=system/fixtures/fake-agent.sh FAKE_AGENT_REPLY=system/fixtures/agent-replies/$c.json \
+              system/jobs/run.sh "$c"
+            test -s "system/reports/$c.json"
+          done
+          python3 ../../tools/runtime/cli.py findings . --check analytical-gaps
       - name: runtime smoke test (dry run, nothing is posted)
         working-directory: examples/lumen
         run: |
@@ -22,3 +34,10 @@ jobs:
           python3 ../../tools/runtime/cli.py findings .
           python3 ../../tools/runtime/cli.py stats .
           python3 ../../tools/runtime/cli.py autonomy .
+      - name: proposal guard refuses what a scheduled run may not change
+        working-directory: examples/lumen
+        run: |
+          python3 ../../tools/runtime/cli.py proposal-check .
+          sed -i 's/^status: draft/status: reviewed/' analytics-reference/metrics/sessions-per-user.md
+          if python3 ../../tools/runtime/cli.py proposal-check .; then echo "guard let status: reviewed through"; exit 1; fi
+          git checkout -- analytics-reference

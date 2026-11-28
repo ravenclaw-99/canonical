@@ -4,6 +4,7 @@
 Usage:
     python3 tools/kb.py check <kb_root> [--today YYYY-MM-DD]
     python3 tools/kb.py index <kb_root>
+    python3 tools/kb.py sql-hash <query.md>     the certified_sha to record when you certify a query
 
 <kb_root> contains the three top-level folders:
     analytics-reference/   artifacts (any depth)
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -58,6 +60,7 @@ ENUMS = {
 }
 WIKI_LINK = re.compile(r"\[\[([a-z]+\.[a-z0-9\-]+)\]\]")
 STALE_DRAFT_DAYS = 30
+SQL_BLOCK = re.compile(r"```sql\n(.*?)```", re.S)
 
 
 class Doc:
@@ -135,6 +138,17 @@ def load(root: Path) -> tuple[list[Doc], list[Doc], list[str]]:
     return artifacts, skills, errors
 
 
+def sql_hash(body: str) -> str | None:
+    """Fingerprint of a query artifact's SQL: the first 12 hex digits of sha256 over its ```sql blocks,
+    trailing spaces ignored. Recorded as `certified_sha` when the query is certified, so any later edit
+    to the SQL shows up, whether or not someone remembered to bump `updated`."""
+    blocks = SQL_BLOCK.findall(body)
+    if not blocks:
+        return None
+    text = "\n".join("\n".join(line.rstrip() for line in b.strip().splitlines()) for b in blocks)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
 def parse_date(value) -> dt.date | None:
     try:
         return dt.date.fromisoformat(str(value))
@@ -198,6 +212,14 @@ def check(root: Path, today: dt.date) -> tuple[list[str], list[str], int]:
             certified = parse_date(a.meta.get("certified_on"))
             if certified and updated and updated > certified:
                 warnings.append(f"{rel(a)}: changed after certification ({certified}); re-certify")
+            current, recorded = sql_hash(a.body), a.meta.get("certified_sha")
+            if current is None:
+                warnings.append(f"{rel(a)}: certified query has no ```sql block")
+            elif not recorded:
+                warnings.append(f"{rel(a)}: no certified_sha; record `certified_sha: {current}` when you certify it")
+            elif recorded != current:
+                warnings.append(f"{rel(a)}: SQL changed since certification (certified_sha {recorded}, "
+                                f"now {current}); re-certify")
         if a.type == "decision":
             review_on = parse_date(a.meta.get("review_on"))
             outcome = a.meta.get("outcome")
@@ -226,6 +248,12 @@ def build_index(root: Path) -> dict:
     return {"generated": dt.date.today().isoformat(), "nodes": nodes, "edges": edges}
 
 
+def first_sentence(text: str) -> str:
+    """A skill description's first sentence, for the index table."""
+    head = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text.strip(), maxsplit=1)[0]  # not at "e.g. the"
+    return head.replace("|", "\\|")
+
+
 def render_markdown(index: dict) -> str:
     lines = [
         "# Knowledge base index",
@@ -238,10 +266,15 @@ def render_markdown(index: dict) -> str:
         nodes = [n for n in index["nodes"] if n["type"] == t]
         if not nodes:
             continue
+        if t == "skill":  # skills have a name and a description, not a title, owner, or status
+            lines += [f"## Skill ({len(nodes)})", "", "| id | what it does |", "|---|---|"]
+            for n in sorted(nodes, key=lambda n: n["id"]):
+                lines.append(f"| [`{n['id']}`]({n['path']}) | {first_sentence(n.get('description', ''))} |")
+            lines.append("")
+            continue
         lines += [f"## {t.capitalize()} ({len(nodes)})", "", "| id | title | owner | status |", "|---|---|---|---|"]
         for n in sorted(nodes, key=lambda n: n["id"]):
-            title = n.get("title") or n.get("description", "")[:80]
-            lines.append(f"| [`{n['id']}`]({n['path']}) | {title} | {n.get('owner', '')} | {n.get('status', '')} |")
+            lines.append(f"| [`{n['id']}`]({n['path']}) | {n.get('title', '')} | {n.get('owner', '')} | {n.get('status', '')} |")
         lines.append("")
     pending = [n for n in index["nodes"] if n["type"] == "decision" and n.get("outcome") == "pending"]
     if pending:
@@ -260,7 +293,18 @@ def main() -> int:
     p_check.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
     p_index = sub.add_parser("index", help="write index.json and INDEX.md into <kb_root>")
     p_index.add_argument("kb_root", type=Path)
+    p_hash = sub.add_parser("sql-hash", help="print the certified_sha for a query artifact")
+    p_hash.add_argument("file", type=Path)
     args = parser.parse_args()
+
+    if args.command == "sql-hash":
+        doc = parse_file(args.file)
+        h = sql_hash(doc.body) if doc else None
+        if not h:
+            print(f"{args.file}: no ```sql block", file=sys.stderr)
+            return 2
+        print(h)
+        return 0
 
     if not (args.kb_root / "analytics-reference").is_dir():
         print(f"no analytics-reference/ folder in {args.kb_root}", file=sys.stderr)

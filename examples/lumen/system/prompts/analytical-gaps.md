@@ -15,14 +15,14 @@
 
 ## Procedure
 1. Cluster the signals by concept or task. Ignore one-offs.
-2. Score each cluster on importance:
-   - **frequency** (times per week)
-   - **breadth** (number of distinct people)
-   - **stakes** (exec, board, or pricing context scores higher)
-   - **inconsistency** (different people getting different answers scores highest)
-3. For each cluster above the threshold, decide what to propose: a metric, a framework, a skill, or a caveat or known issue on an existing artifact.
-4. Draft the stub artifact or skill as `status: draft`, filling in only what the evidence supports.
-5. Draft a **short message to the people involved** asking whether to adopt it. Name what you saw, the proposed artifact, and the one decision you need from them (for example the owner, or which definition is right). **Don't send it.** The human reviewer sends it, or approves the runner to.
+2. Score each cluster on importance, 0–3 on each of four counts, so the total is 0–12:
+   - **frequency**: 0 once, 1 monthly, 2 weekly, 3 several times a week
+   - **breadth**: 0 one person, 1 two, 2 three or four, 3 five or more, or more than one team
+   - **stakes**: 0 curiosity, 1 a team's planning, 2 an exec review or a forecast, 3 board, pricing, or an external number
+   - **inconsistency**: 0 everyone gets the same answer, 1 slightly different, 2 different answers in use, 3 contradictory numbers reached a decision
+3. Report only clusters scoring at least `gaps.min_importance` in `system/config.json` (6 by default). For each, decide what to propose: a metric, a framework, a skill, or a caveat or known issue on an existing artifact.
+4. Draft the stub artifact or skill as `status: draft`, filling in only what the evidence supports. Don't create the file: put its path and full Markdown in the finding (`details.draft`, as `path` and `markdown`). The reviewer creates it if they accept.
+5. Draft a **short message to the people involved** asking whether to adopt it. Name what you saw, the proposed artifact, and the one decision you need from them (for example the owner, or which definition is right). Put it in `details.outreach`. **Don't send it.** The human reviewer sends it, or approves the runner to.
 
 ## Output
-Follow the output contract in `_shared-rules.md`. Use these kinds: `concept_gap`, `skill_gap`, `knowledge_gap`. Each finding includes the importance score breakdown, the drafted stub's path, and the drafted outreach message.
+Follow the output contract in `_shared-rules.md`. Use these kinds: `concept_gap`, `skill_gap`, `knowledge_gap`. Each finding's `details` has `importance` (the four counts and the total), `draft` (`{"path": ..., "markdown": ...}`), and `outreach`. Gaps always go to a person: they never graduate to auto-accept.
