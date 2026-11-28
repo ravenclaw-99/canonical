@@ -30,7 +30,7 @@ The jobs in `system/jobs/` call Canonical's `tools/` folder (standard-library Py
    ```bash
    mkdir -p .canonical && cp -R path/to/canonical/tools .canonical/tools
    ```
-   or add Canonical as a submodule at `.canonical/` (`git submodule add https://github.com/ravenclaw-99/analytics-os .canonical`). The jobs look for `$CANONICAL_TOOLS`, then `.canonical/tools`, then `../../tools`; set `CANONICAL_TOOLS` if yours live elsewhere.
+   or add Canonical as a submodule at `.canonical/` (`git submodule add https://github.com/ravenclaw-99/canonical .canonical`). The jobs look for `$CANONICAL_TOOLS`, then `.canonical/tools`, then `../../tools`; set `CANONICAL_TOOLS` if yours live elsewhere.
 3. **Edit `system/config.json`**: your warehouse schemas and catalog query, the id of your key-tables register, and `canonical_terms`.
 4. **Schedule it.** Copy `.github/workflows/kb-checks.yml` and set the repo variable `CANONICAL_KB_ROOT` to your knowledge base's folder (`.` if it's the whole repo). It stays a dry run until you set the variables described at the top of the file.
 5. **Check it runs**, from your knowledge-base root:
