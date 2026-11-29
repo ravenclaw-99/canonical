@@ -207,6 +207,7 @@ for week, kind, where, sev, rec, conf, human, note in [
     (5, "pipeline_change", f"{A}models/arr-bridge.md#hourly-build", "medium", "accept", "medium", "accept", ""),
     (6, "vendor", f"{A}finance/vendors.md#census", "low", "accept", "medium", "reject",
      "The tool was a two-week trial and we didn't buy it. No register row until there's a contract."),
+    (6, "tax_rule", f"{A}finance/sales-tax.md", "high", "accept", "high", "accept", ""),
 ]:
     add(week, E, kind, where, sev, rec, conf, human, note)
 

@@ -13,7 +13,7 @@ What's in it
     analytics.fct_arr_daily                     materialized from the June version of query.fct-arr-daily
     analytics.fct_nrr_monthly_v2                the November rebuild of NRR (lumen/data-pipelines#412)
     analytics.fct_signup_funnel                 one row per trial account
-    raw_stripe.customers / subscriptions / subscription_items / invoices / discounts
+    raw_stripe.customers / subscriptions / subscription_items / invoices / discounts  (customers carry the billing address)
     raw_salesforce.accounts / opportunities     sales-assisted (annual) customers only
     raw_pigment.plan_lines                      nightly export of the planning model
     raw_netsuite.vendors / vendor_bills         accounts payable
@@ -28,14 +28,19 @@ Lumen's knowledge base (examples/lumen), not in the data.
              Lumen's ARR definition excludes free months, which gives 102.5%. Separately, the
              planning model's "ARR" line includes one-time implementation fees (x12), so comparing
              it with actual ARR makes Lumen look behind plan when it's ahead.
-    Ops      Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows one
+    BizOps   Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows one
              "Amazon Web Services" bill and the old Snowflake and Datadog vendors look inactive.
              Contract renewal dates and notice periods live in the vendor register, not in AP.
     Product  Lumen's activation definition needs a second person: 3+ runs by 2+ users within 14 days,
              because solo trials almost never pay. fct_signup_funnel.activated_at is only the first
              workflow run, and invites aren't tracked. Read naively, the funnel leaks at paying; by
-             Lumen's definition it leaks at getting a second teammate to use the product. Lumen's
-             definition (3+ runs by 2+ users within 14 days, sample excluded) gives ~15%.
+             Lumen's definition it leaks at getting a second teammate to use the product.
+    Ops      Lumen starts charging sales tax in Texas and New York on 2027-01-01. Stripe only has each
+             customer's billing address, and its tax_exempt flag says "none" for everyone. Lumen's tax
+             memo sources tax to where the users work (from the order form), and billing ops holds
+             exemption certificates; both are in register.sales-tax. By billing address, 22 customers
+             are wrong: 7 exempt nonprofits taxed, 12 large accounts billed out of state but used in
+             Texas or New York missed, and 3 billed there but used elsewhere taxed.
 """
 from __future__ import annotations
 
@@ -515,6 +520,109 @@ def build_product() -> tuple[list, list, dict]:
     return accounts, events, facts
 
 
+# ---------- sales tax: Texas and New York from 2027-01-01 (the operations demo) ----------
+# Every customer gets a Stripe billing address. What decides who pays tax isn't in the warehouse: Lumen's
+# tax memo sources tax to where a customer's users work (from the order form), and exemption certificates
+# are kept by billing ops. Both live in register.sales-tax. Stripe's tax_exempt flag was never maintained.
+R4 = random.Random(SEED + 13)
+STATES = [("CA", 14), ("TX", 9), ("NY", 8), ("FL", 6), ("IL", 5), ("WA", 4), ("MA", 4), ("PA", 3.5), ("GA", 3.5),
+          ("CO", 3), ("NC", 3), ("NJ", 3), ("OH", 3), ("VA", 3), ("AZ", 2.5), ("MN", 2.5), ("OR", 2), ("MI", 2),
+          ("TN", 2), ("UT", 1.5), ("MO", 1.5), ("WI", 1.5), ("MD", 1.5), ("CT", 1), ("DE", 1), ("OK", 1), ("LA", 1)]
+TAX_STATES = ("TX", "NY")
+TAX_RATE = {"TX": 0.0825 * 0.8, "NY": 0.08875}  # planning rates from the tax memo: Texas taxes 80% of the price
+EXEMPT_KIND = {"Health": "Nonprofit hospital, 501(c)(3)", "Clinics": "Nonprofit clinic network, 501(c)(3)",
+               "Learning": "Public university", "Transit": "Public transit authority"}
+
+
+def build_tax() -> dict:
+    def arr_now(c: dict) -> float:
+        st = c["sub"].state_on(SNAP_END)
+        if not st or st.get("status") != "active":
+            return 0.0
+        return st["unit"] * st["qty"] / 100 * (12 if c["interval"] == "month" else 1)
+
+    for c in customers.values():
+        if c["id"].startswith("cus_TEST"):
+            c["country"], c["state"] = "US", None
+        elif R4.random() < 0.07:
+            c["country"], c["state"] = R4.choice(["CA", "GB", "DE", "AU", "IE"]), None
+        else:
+            c["country"], c["state"] = "US", R4.choices([s for s, _ in STATES], [w for _, w in STATES])[0]
+        c["use_state"] = c["state"]
+    ACME["state"] = ACME["use_state"] = "IL"
+    KESTREL["state"] = KESTREL["use_state"] = "CO"
+
+    big = sorted((c for c in customers.values() if c["interval"] == "year" and c["status"] == "active"
+                  and c["id"] not in FIXED and arr_now(c) > 0), key=arr_now, reverse=True)
+    taken: set[str] = set()
+
+    def pick(suffixes: tuple, n: int) -> list[dict]:
+        out = [c for c in big if c["name"].split()[-1] in suffixes and c["id"] not in taken][:n]
+        taken.update(c["id"] for c in out)
+        return out
+
+    # Exempt: nonprofits and public bodies in Texas and New York, among the largest accounts there.
+    exempt = []
+    for i, c in enumerate(pick(tuple(EXEMPT_KIND), 7)):
+        c["state"] = c["use_state"] = TAX_STATES[i % 2]
+        exempt.append(c)
+    # Billed to a headquarters or AP office outside Texas and New York, but the users are in them. These are
+    # some of Lumen's largest annual accounts, so missing them means tax Lumen owes but never collected.
+    moved_in = []
+    for i, c in enumerate(pick(tuple(set(C) - set(EXEMPT_KIND)), 12)):
+        c["use_state"] = TAX_STATES[i % 2]
+        c["state"] = R4.choice(["DE", "NJ", "CA", "IL", "CT"] if c["use_state"] == "NY" else ["DE", "CA", "IL", "CO"])
+        moved_in.append(c)
+    # Billed to a Texas or New York headquarters, but the users work elsewhere.
+    moved_out = []
+    for i, c in enumerate(pick(("Systems", "Analytics", "Studios", "Retail", "Property", "Builders"), 3)):
+        c["state"] = TAX_STATES[i % 2]
+        c["use_state"] = R4.choice(["NJ", "CT", "PA"] if c["state"] == "NY" else ["OK", "LA", "CO"])
+        moved_out.append(c)
+
+    def row(c: dict) -> dict:
+        return {"id": c["id"], "name": c["name"], "billed_to": c["state"], "users_in": c["use_state"]}
+
+    return {"exempt": [dict(row(c), kind=EXEMPT_KIND[c["name"].split()[-1]],
+                            expires=f"{2027 + R4.randint(0, 3)}-{R4.randint(1, 12):02d}-{R4.randint(1, 28):02d}") for c in exempt],
+            "moved_in": [row(c) for c in moved_in], "moved_out": [row(c) for c in moved_out]}
+
+
+def tax_facts(db: sqlite3.Connection, reg: dict) -> dict:
+    """The answer key: annual tax at the memo's planning rates on current certified ARR (2026-11-27)."""
+    arr = dict(db.execute("""
+        select s.stripe_customer_id,
+               sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12
+        from stg_stripe__subscriptions_daily s
+        left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100
+             and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date)
+        where s.snapshot_date = ? and s.status = 'active' and s.is_paid_plan
+          and s.stripe_customer_id not like 'cus_TEST%' and d.id is null
+        group by 1""", (SNAP_END,)).fetchall())
+    exempt = {r["id"] for r in reg["exempt"]}
+
+    def summary(where: dict) -> dict:
+        out = {"customers": 0, "arr": 0.0, "annual_tax": 0.0, "by_state": {}}
+        for cid, st in where.items():
+            if st in TAX_STATES and arr.get(cid):
+                b = out["by_state"].setdefault(st, {"customers": 0, "arr": 0.0, "annual_tax": 0.0})
+                for o in (out, b):
+                    o["customers"] += 1
+                    o["arr"] += arr[cid]
+                    o["annual_tax"] += arr[cid] * TAX_RATE[st]
+        for o in (out, *out["by_state"].values()):
+            o["arr"], o["annual_tax"] = round(o["arr"]), round(o["annual_tax"])
+        return out
+
+    billed = {c["id"]: c["state"] for c in customers.values()}
+    right = {c["id"]: c["use_state"] for c in customers.values() if c["id"] not in exempt}
+    return {"rates": TAX_RATE, "by_billing_address": summary(billed), "per_tax_memo": summary(right),
+            "exempt_arr": round(sum(arr.get(r["id"], 0) for r in reg["exempt"])),
+            "moved_in_arr": round(sum(arr.get(r["id"], 0) for r in reg["moved_in"])),
+            "moved_out_arr": round(sum(arr.get(r["id"], 0) for r in reg["moved_out"])),
+            "register": reg}
+
+
 # ---------- write the warehouse ----------
 def main() -> None:
     OUT.mkdir(exist_ok=True)
@@ -523,11 +631,12 @@ def main() -> None:
     db = sqlite3.connect(OUT / "analytics.db")
     for s in ("raw_stripe", "raw_salesforce", "raw_pigment", "raw_netsuite", "raw_events"):
         db.execute(f"attach database '{OUT / (s + '.db')}' as {s}")
+    tax_register = build_tax()  # its own random stream: adding it changes none of the other numbers
 
     # raw_stripe ------------------------------------------------------------------------------
     db.executescript("""
     create table raw_stripe.customers (id text primary key, name text, created date, email_domain text,
-        salesforce_account_id text, livemode integer);
+        salesforce_account_id text, livemode integer, address_state text, address_country text, tax_exempt text);
     create table raw_stripe.subscriptions (id text primary key, customer text, status text, created date,
         billing_interval text, trial_start date, trial_end date, canceled_at date);
     create table raw_stripe.subscription_items (id text primary key, subscription text, price_id text,
@@ -543,8 +652,9 @@ def main() -> None:
     promo = {d[0]: (d[5], d[6]) for d in DISCOUNTS if d[1] == "PROMO20_3M"}
     for c in customers.values():
         dom = c["name"].split()[0].lower() + ".example"
-        db.execute("insert into raw_stripe.customers values (?,?,?,?,?,?)",
-                   (c["id"], c["name"], c["created"], dom, c["sf_account"], 0 if c["id"].startswith("cus_TEST") else 1))
+        db.execute("insert into raw_stripe.customers values (?,?,?,?,?,?,?,?,?)",
+                   (c["id"], c["name"], c["created"], dom, c["sf_account"], 0 if c["id"].startswith("cus_TEST") else 1,
+                    c["state"], c["country"], "none"))
     for s in subs:
         last = s.changes[-1][1]
         status_now = s.state_on(SNAP_END)["status"] if s.state_on(SNAP_END) else "incomplete"
@@ -726,7 +836,8 @@ def main() -> None:
                    [(a["id"], iso(a["start"]), iso(a["first_run"]), iso(a["converted"])) for a in accounts])
     db.commit()
     import json
-    (OUT / "facts.json").write_text(json.dumps({"ops": ops_facts, "product": product_facts}, indent=2) + "\n")
+    tax = tax_facts(db, tax_register)
+    (OUT / "facts.json").write_text(json.dumps({"ops": ops_facts, "product": product_facts, "tax": tax}, indent=2) + "\n")
 
     # summary
     def one(sql):
@@ -744,6 +855,7 @@ def main() -> None:
     print("rows:", one("select count(*) from stg_stripe__subscriptions_daily")[0])
     print("ops:", ops_facts)
     print("product:", product_facts)
+    print("tax:", {k: v for k, v in tax.items() if k != "register"})
     db.close()
 
 

@@ -13,12 +13,12 @@ python3 demo/record.py --condense    # add each answer's short version, for the 
 
 | File | What it is |
 |---|---|
-| `warehouse/build.py` | Generates Lumen's warehouse from a fixed seed: Stripe, Salesforce, the planning export, and the modeled tables |
+| `warehouse/build.py` | Generates Lumen's warehouse from a fixed seed: Stripe, Salesforce, the planning export, NetSuite accounts payable, product events, and the modeled tables |
 | `warehouse/query.py` | Read-only SQL. Emulates `last_day`, `dateadd`, `datediff`, and `date_trunc`, so certified Snowflake SQL runs as written |
-| `questions.json` | The three questions, who asks each one, the shared prompt, and what each one tests |
+| `questions.json` | The four questions, who asks each one, the shared prompt, and what each one tests |
 | `record.py` | Runs `claude -p` in a fresh temporary folder per side. It allows only file reads and `query.py`: no web, no MCP servers, no writes. Writes `transcripts/<question>.<side>.json` |
 
-## The three demos
+## The four demos
 
 In each one, the fact that decides the right answer is in Lumen's knowledge base, not in the data. A
 capable model with full warehouse access has no way to know it.
@@ -33,6 +33,14 @@ capable model with full warehouse access has no way to know it.
   one $871K "Amazon Web Services" bill, and NetSuite lists the old Snowflake and Datadog vendors as
   inactive. Real AWS hosting is $517K, Snowflake is $264K and Datadog is $90K. Renewal dates and
   notice periods live only in the vendor register.
+- **Operations.** Lumen starts charging sales tax in Texas and New York on 2027-01-01. Stripe has
+  each customer's billing address, and its `tax_exempt` flag says `none` for everyone. Lumen's tax
+  memo sources tax to where a customer's users work (from the order form), and billing ops holds
+  exemption certificates. Both are in `register.sales-tax`. By billing address the list is 255
+  customers and about **$112K** a year. By Lumen's rules it's 257 customers and about **$118K**,
+  and 22 customers differ: 7 exempt nonprofits and public bodies would be taxed, and 12 large
+  accounts billed out of state with users in Texas or New York would be missed (about $19K a year
+  of tax Lumen would owe without having collected it).
 - **Product / data science.** Lumen's activation definition needs a second person: 3+ workflow
   runs by 2+ users within 14 days, because a December 2025 analysis found solo trials almost never
   pay. The warehouse's `fct_signup_funnel.activated_at` is only the first run, and invites aren't

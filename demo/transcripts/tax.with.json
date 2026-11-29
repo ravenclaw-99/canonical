@@ -1,0 +1,204 @@
+{
+  "question_id": "tax",
+  "side": "with",
+  "asker": "The COO",
+  "question": "From January 1 we have to start charging sales tax in Texas and New York. Billing needs the list of customers to switch tax on for. Who's on it, and roughly how much tax will we collect a year?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": true,
+  "model": "claude-opus-5-5",
+  "duration_s": 171.1,
+  "turns": 17,
+  "cost_usd": 0.68,
+  "is_error": false,
+  "answer_key": {
+    "rates": {
+      "TX": 0.066,
+      "NY": 0.08875
+    },
+    "by_billing_address": {
+      "customers": 255,
+      "arr": 1480860,
+      "annual_tax": 112032,
+      "by_state": {
+        "NY": {
+          "customers": 112,
+          "arr": 628365,
+          "annual_tax": 55767
+        },
+        "TX": {
+          "customers": 143,
+          "arr": 852495,
+          "annual_tax": 56265
+        }
+      }
+    },
+    "per_tax_memo": {
+      "customers": 257,
+      "arr": 1559260,
+      "annual_tax": 118480,
+      "by_state": {
+        "NY": {
+          "customers": 114,
+          "arr": 684365,
+          "annual_tax": 60737
+        },
+        "TX": {
+          "customers": 143,
+          "arr": 874895,
+          "annual_tax": 57743
+        }
+      }
+    },
+    "exempt_arr": 127200,
+    "moved_in_arr": 248000,
+    "moved_out_arr": 42400
+  },
+  "steps": [
+    {
+      "t": 4.1,
+      "kind": "search",
+      "label": "Search the knowledge base",
+      "done": 4.2
+    },
+    {
+      "t": 7.3,
+      "kind": "read",
+      "label": "analytics-reference/finance/sales-tax.md, analytics-reference/data/entities/customer.md, analytics-reference/metrics/arr.md and 1 more",
+      "done": 7.3
+    },
+    {
+      "t": 10.7,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 10.8,
+      "result": "---\nid: source.stripe\ntype: source\ntitle: Stripe (billing)\nowner: finance\nstatus: reviewed\nupdated: 2026-11-16\nsystem: Stripe\nsync: Fivetran, every 6 hours, into raw_stripe.*\ntags: [billing, revenue]\n---\n\n## Authoritative for\n- Subscriptions, plan, price, and billing interval\n… 71 more lines"
+    },
+    {
+      "t": 16.7,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select max(snapshot_date) from analytics.stg_stripe__subscriptions_daily\n\nselect address_country, address_state, count(*), tax_exempt from raw_stripe.customers where address_state in ('TX','NY') group by 1,2,4\n\nselect count(*) from raw_stripe.customers where address_state ilike '%tex%' or address_state ilike '%new york%' or address_state ilike 'tx%' or address_state ilike 'ny%'\n\nselect address_state, count(*) from raw_stripe.customers group by 1 order by 2 desc",
+      "done": 16.8,
+      "result": "max(snapshot_date)\n------------------\n2026-11-27        \n(1 rows)\naddress_country | address_state | count(*) | tax_exempt\n----------------+---------------+----------+-----------\nUS              | NY            | 160      | none      \nUS              | TX            | 193      | none      \n(2 rows)\nSQL error: near \"ilike\": syntax error\naddress_state | count(*)\n--------------+---------\nCA            | 294     \nTX            | 193     \n… 27 more lines"
+    },
+    {
+      "t": 20.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select address_country, count(*) from raw_stripe.customers where address_state is null group by 1\n\nselect livemode, count(*) from raw_stripe.customers group by 1\n\nselect count(*), sum(case when id like 'cus_TEST%' then 1 else 0 end) from raw_stripe.customers where address_state in ('TX','NY')",
+      "done": 20.9,
+      "result": "address_country | count(*)\n----------------+---------\nAU              | 36      \nCA              | 23      \nDE              | 21      \nGB              | 28      \nIE              | 27      \nUS              | 2       \n(6 rows)\nlivemode | count(*)\n---------+---------\n0        | 2       \n1        | 2023    \n(2 rows)\n… 4 more lines"
+    },
+    {
+      "t": 23.4,
+      "kind": "note",
+      "text": "Checking a couple of US customers with no state, then computing the list with the certified ARR query."
+    },
+    {
+      "t": 34.2,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select id,name,livemode from raw_stripe.customers where address_country='US' and address_state is null\n\n$Q select tax_state, exempt, count(*), round(sum(arr_usd),0), round(sum(arr_usd*case tax_state when 'TX' then 0.066 else 0.08875 end),0) from base group by 1,2\n\n$Q select tax_state, count(*), round(sum(arr_usd),0) from base where billed<>tax_state group by 1",
+      "done": 34.2,
+      "result": "Multiple directory changes in one command require approval for clarity",
+      "error": true
+    },
+    {
+      "t": 45.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select id,name,livemode from raw_stripe.customers where address_country='US' and address_state is null\n\n$Q select tax_state, exempt, count(*), round(sum(arr_usd),0), round(sum(arr_usd*case tax_state when 'TX' then 0.066 else 0.08875 end),0) from base group by 1,2\n\n$Q select tax_state, count(*), round(sum(arr_usd),0) from base where billed<>tax_state group by 1\n\n$Q select count(*) from base where exempt=1",
+      "done": 45.8,
+      "result": "A variable in this command can't be checked before it runs",
+      "error": true
+    },
+    {
+      "t": 57.9,
+      "kind": "note",
+      "text": "Saves a query to a scratch file",
+      "done": 57.9
+    },
+    {
+      "t": 65.9,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select id,name,livemode from raw_stripe.customers where address_country='US' and address_state is null",
+      "done": 65.9,
+      "result": "This Bash command contains multiple operations. The following parts require approval: python3 <scratch file>",
+      "error": true
+    },
+    {
+      "t": 76.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')), base as (select c.id, c.name, c.address_state billed, coalesce(o.st, c.address_state) tax_state, a.arr_usd, case when e.id is not null then 1 else 0 end exempt from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) in ('TX','NY')) select tax_state, exempt, billed<>tax_state moved, count(*), round(sum(arr_usd),0) arr, round(sum(arr_usd*case tax_state when 'TX' then 0.066 else 0.08875 end),0) tax from base group by 1,2,3",
+      "done": 76.0,
+      "result": "tax_state | exempt | moved | count(*) | arr        | tax      \n----------+--------+-------+----------+------------+----------\nNY        | 0      | 0     | 108      | 570,365.00 | 50,620.00\nNY        | 0      | 1     | 6        | 114,000.00 | 10,118.00\nNY        | 1      | 0     | 3        | 44,000.00  | 3,905.00 \nTX        | 0      | 0     | 137      | 740,895.00 | 48,899.00\nTX        | 0      | 1     | 6        | 134,000.00 | 8,844.00 \nTX        | 1      | 0     | 4        | 83,200.00  | 5,491.00 \n(6 rows)"
+    },
+    {
+      "t": 81.6,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select c.id, c.name, c.address_state, d.coupon_id, d.start_date, d.end_date, s.unit_amount_net/100.0*s.quantity*case s.billing_interval when 'year' then 1 else 12 end annual from analytics.stg_stripe__subscriptions_daily s join raw_stripe.discounts d on d.subscription=s.subscription_id and d.percent_off=100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) join raw_stripe.customers c on c.id=s.stripe_customer_id where s.snapshot_date='2026-11-27' and s.status='active' and s.is_paid_plan",
+      "done": 81.7,
+      "result": "id                 | name           | address_state | coupon_id | start_date | end_date   | annual    \n-------------------+----------------+---------------+-----------+------------+------------+-----------\ncus_DhU4XgaOzyx7J3 | Acme Logistics | IL            | LAUNCH100 | 2026-10-15 | 2027-01-15 | 216,000.00\n(1 rows)"
+    },
+    {
+      "t": 84.7,
+      "kind": "note",
+      "text": "Totals are done. Now I'm exporting the customer-level list for Billing."
+    },
+    {
+      "t": 94.6,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) in ('TX','NY') and e.id is null order by 4, 2",
+      "done": 94.6,
+      "result": "     203 <scratch file>"
+    },
+    {
+      "t": 98.4,
+      "kind": "shell",
+      "label": "tail -3 <scratch file>",
+      "done": 98.5,
+      "result": "cus_HzdACRMnReJ2Nd | Meridianstead Labs          | TX            | TX        | 4,400.00  | 290           \ncus_lpumRxGR9kxxcQ | Meridianstead Pharmacy      | TX            | TX        | 3,960.00  | 261           \n(200 rows, truncated: add a limit or aggregate)\n(no rows)"
+    },
+    {
+      "t": 101.0,
+      "kind": "note",
+      "text": "The output stops at 200 rows, so I'm exporting each state separately."
+    },
+    {
+      "t": 111.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) = '$ST' and e.id is null order by 2",
+      "done": 111.4,
+      "result": "A variable in this command can't be checked before it runs",
+      "error": true
+    },
+    {
+      "t": 132.1,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) = 'NY' and e.id is null order by 2\n\nwith arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) = 'TX' and e.id is null order by 2",
+      "done": 132.1,
+      "result": "This Bash command contains multiple operations. The following part requires approval: rm <scratch file>",
+      "error": true
+    },
+    {
+      "t": 152.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) = 'NY' and e.id is null order by 2\n\nwith arr as (select s.stripe_customer_id, sum(s.unit_amount_net / 100.0 * s.quantity * case s.billing_interval when 'year' then 1.0 / 12 else 1 end) * 12 as arr_usd from analytics.stg_stripe__subscriptions_daily s left join raw_stripe.discounts d on d.subscription = s.subscription_id and d.percent_off = 100 and s.snapshot_date >= d.start_date and (d.end_date is null or s.snapshot_date < d.end_date) where s.status = 'active' and s.is_paid_plan and s.stripe_customer_id not like 'cus_TEST%' and d.id is null and s.snapshot_date = '2026-11-27' group by 1), ovr(id, st) as (values ('cus_FlKuljy4BpWv5Z','TX'),('cus_xBu0esQFAWTaPl','NY'),('cus_P1ktfGIafnhodC','TX'),('cus_OM3UNxHOFtoiti','NY'),('cus_hW2KTGc1trvi1c','TX'),('cus_lIrqksw0dOfMOU','NY'),('cus_1Te9MpbIf0cVAa','TX'),('cus_N5bQObLkjlUtCW','NY'),('cus_FZwcc39NsWDIUB','TX'),('cus_oclZPxy6hnNy7f','NY'),('cus_Y0670yXPOFxJtO','TX'),('cus_PrsatahCScANlk','NY'),('cus_5YNsq0Sq5p0Dd7','OK'),('cus_Y1Si4MeggX3X8i','NJ'),('cus_aqaWxuu0PAfWeZ','LA')), ex(id) as (values ('cus_tMTjfCbYtB4klp'),('cus_vEcDpbDkkMrEZC'),('cus_7qRp8FKwOC7ALv'),('cus_TWDEriPU9kKQio'),('cus_3NKE8w7ImuWYpy'),('cus_pOsnSxRfvDjtMM'),('cus_HeOtd62yh30KD6')) select c.id stripe_customer_id, c.name, c.address_state billing_state, coalesce(o.st, c.address_state) tax_state, round(a.arr_usd,0) arr_usd, round(a.arr_usd*case coalesce(o.st, c.address_state) when 'TX' then 0.066 else 0.08875 end,0) est_annual_tax from raw_stripe.customers c join arr a on a.stripe_customer_id = c.id left join ovr o on o.id=c.id left join ex e on e.id=c.id where coalesce(o.st, c.address_state) = 'TX' and e.id is null order by 2",
+      "done": 152.9,
+      "result": "==> <scratch file>\n(114 rows)\n\n==> <scratch file>\n(143 rows)"
+    }
+  ],
+  "answer": "I count **257 customers** to switch tax on for: 143 for Texas and 114 for New York. At current ARR they'd be charged about **$118K of sales tax a year**.\n\n| State | Customers to tax | Their ARR | Effective rate | Est. tax per year |\n|---|---|---|---|---|\n| Texas | 143 | $875K | 6.6% (8.25% on 80% of the price) | **~$58K** |\n| New York | 114 | $684K | 8.875% (NYC rate) | **~$61K** |\n| **Total** | **257** | **$1.56M** | | **~$118K** |\n\nThis money comes from customers and goes to the states. It isn't Lumen revenue and doesn't affect ARR or margins.\n\n**How I built the list** (rules from the tax advisor's memo, in `register.sales-tax`, reviewed by finance on 2026-11-16):\n- **Tax goes by where the customer's users work, not the billing address.** Stripe's state field is the bill-to address, which is often a headquarters or AP office somewhere else. Using the signed order forms:\n  - **12 customers billed outside TX/NY are added**: 6 Texas, 6 New York, about $248K ARR and ~$19K of the tax. Examples are Basaltbridge Pharmacy (billed to CA, users in TX) and Granitespring Dental (billed to CT, users in NY).\n  - **3 customers billed to TX/NY are left off** because their users are elsewhere: Goldenfield Analytics (users in OK), Copperstone Retail (NJ) and Highlandstone Builders (LA).\n- **7 customers with exemption certificates are left off**: 4 nonprofit hospitals or clinics in Texas, 2 in New York, and one public university in New York. That's about $127K ARR, or ~$9K of tax not charged. Stripe's `tax_exempt` field is blank for everyone, so it can't be used.\n- **Only active paying customers are included.** The ARR is as of 2026-11-27, from the finance-certified query `query.fct-arr-daily` (`metric.arr`). Former customers with a TX/NY address aren't included.\n\n**What Billing needs to do:**\n1. **Fix the 15 Stripe addresses.** Stripe Tax works from the address, so the 15 customers in the order-form table in `register.sales-tax` need their tax location corrected. Otherwise the 12 will be missed and the 3 will be taxed wrongly.\n2. **Get the other hospitals, clinics and schools on the list to send certificates.** Until a certificate is on file they're taxed like anyone else, so the total will drop if more come in.\n3. **Renew Goldenstead Learning's certificate.** It's a New York public university and its certificate expires 2027-06-16. If it isn't renewed, they become taxable mid-year.\n\n**Confidence: medium-high.** The rules, rates and customer lists come from a reviewed finance register and the ARR from the certified query. The total is approximate for three reasons:\n- New York uses the NYC rate for everyone, and the rest of the state is lower, so it may run slightly high.\n- Stripe Tax will set the exact rate on each invoice.\n- It moves with new sales, churn and any new certificates.\n\nThe customer-by-customer lists (Stripe ID, name, billing state, tax state, ARR, estimated tax) are in:\n- <scratch file>\n- <scratch file>\n\nIgnore `tx_ny_taxable_customers.txt` in the same folder: it was cut off at 200 rows. The scratchpad can be cleared, so copy the two lists somewhere permanent before sending them to Billing.",
+  "answer_short": "- **257 customers** to switch tax on: 143 Texas, 114 New York, based on where users work, not billing address.\n- **~$118K sales tax a year** at current ARR (~$58K TX, ~$61K NY); it goes to the states, not Lumen revenue.\n- **Billing must fix 15 Stripe addresses**, or 12 customers are missed and 3 wrongly taxed. Confidence: medium-high.",
+  "condensed": {
+    "model": "claude-opus-5-5",
+    "by": "the same model, from the full answer alone (no tools or data)"
+  }
+}

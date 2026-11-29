@@ -17,6 +17,13 @@
       "trap": "Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows one $871K AWS bill and the old Snowflake and Datadog vendors look inactive. Renewal dates and notice periods live only in the vendor register."
     },
     {
+      "id": "tax",
+      "tab": "Operations Demo",
+      "asker": "The COO",
+      "question": "From January 1 we have to start charging sales tax in Texas and New York. Billing needs the list of customers to switch tax on for. Who's on it, and roughly how much tax will we collect a year?",
+      "trap": "Lumen's tax memo sources tax to where a customer's users work (from the order form), not Stripe's billing address, and 7 customers hold exemption certificates; both live only in register.sales-tax, and Stripe's tax_exempt flag says 'none' for everyone. By billing address the list is 255 customers and ~$112K a year; by Lumen's rules it's 257 customers and ~$118K, with 22 customers different: 7 exempt nonprofits and public bodies wrongly taxed, 12 large accounts billed out of state but used in Texas or New York missed (~$19K a year of tax Lumen would owe), and 3 billed in Texas or New York but used elsewhere."
+    },
+    {
       "id": "product",
       "tab": "Product / Data Science Demo",
       "asker": "The Head of Product",

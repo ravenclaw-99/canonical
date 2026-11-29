@@ -75,6 +75,7 @@ def answer_key() -> dict:
             "warehouse_nrr_oct": v2["2026-10-31"]},
         "ops": facts["ops"],
         "product": facts["product"],
+        "tax": {k: v for k, v in facts["tax"].items() if k != "register"},
     }
 
 
@@ -100,7 +101,7 @@ QUERY = re.compile(r"""python3 query\.py\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')""",
 
 
 HEREDOC = re.compile(r"cat\s*>\s*(\S+)\s*<<\s*'?(\w+)'?\n(.*?)\n\2", re.S)
-TEMP_PATH = re.compile(r"/(?:private/)?(?:tmp|var/folders)/\S*")
+TEMP_PATH = re.compile(r"/(?:private/)?(?:tmp|var/folders)/[^\s`'\")\]]*")
 LOCAL_USER = re.compile(r"\b" + re.escape(getpass.getuser()) + r"\b")
 
 

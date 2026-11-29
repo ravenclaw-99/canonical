@@ -140,7 +140,7 @@
       "title": "Stripe (billing)",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-10-19",
+      "updated": "2026-11-16",
       "system": "Stripe",
       "sync": "Fivetran, every 6 hours, into raw_stripe.*",
       "tags": [
@@ -188,6 +188,24 @@
         "close"
       ],
       "path": "analytics-reference/finance/expense-tracking.md"
+    },
+    {
+      "id": "register.sales-tax",
+      "type": "register",
+      "title": "Sales tax (Texas and New York, from 2027-01-01)",
+      "owner": "finance",
+      "status": "reviewed",
+      "updated": "2026-11-16",
+      "system": "Stripe Tax + this register",
+      "depends_on": [
+        "source.stripe"
+      ],
+      "tags": [
+        "finance",
+        "tax",
+        "billing"
+      ],
+      "path": "analytics-reference/finance/sales-tax.md"
     },
     {
       "id": "register.vendors",
@@ -985,6 +1003,11 @@
     },
     {
       "from": "source.stripe",
+      "to": "register.sales-tax",
+      "kind": "link"
+    },
+    {
+      "from": "source.stripe",
       "to": "source.product-events",
       "kind": "link"
     },
@@ -1031,6 +1054,21 @@
     {
       "from": "register.expense-tracking",
       "to": "register.vendors",
+      "kind": "link"
+    },
+    {
+      "from": "register.sales-tax",
+      "to": "source.stripe",
+      "kind": "depends_on"
+    },
+    {
+      "from": "register.sales-tax",
+      "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "register.sales-tax",
+      "to": "query.fct-arr-daily",
       "kind": "link"
     },
     {
