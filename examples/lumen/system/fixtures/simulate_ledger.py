@@ -199,6 +199,8 @@ for week, kind, where, sev, rec, conf, human, note in [
     (1, "vendor", f"{A}finance/vendors.md#snowflake", "low", "accept", "high", "accept", ""),
     (2, "tracking_change", f"{A}product/engagement-mapping.md#template-used", "medium", "refine", "medium", "refine",
      "template_used isn't activity; it fires on preview. Map it under 'Template use', not 'Active user'."),
+    (2, "contract_terms", f"{A}data/sources/salesforce.md#launch-program", "high", "refine", "high", "refine",
+     "Put the rule on metric.arr and re-certify query.fct-arr-daily, not only a Salesforce note: free months aren't ARR."),
     (3, "definition_change", f"{A}metrics/trial-to-paid.md#window", "high", "refine", "high", "refine",
      "Growth agreed 21 days in Slack, but finance hasn't signed off. Add it as a proposed History line, owner finance."),
     (4, "product_launch", f"{A}data/entities/subscription.md#add-ons", "medium", "accept", "medium", "accept", ""),

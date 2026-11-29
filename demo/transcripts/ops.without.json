@@ -1,0 +1,154 @@
+{
+  "question_id": "ops",
+  "side": "without",
+  "asker": "The VP of Operations",
+  "question": "We're starting vendor renewals for 2027. Who are our ten biggest vendors by annual spend, and which contracts do we need to act on in the next 90 days, and by when?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": false,
+  "model": "claude-opus-5-5",
+  "duration_s": 47.8,
+  "turns": 7,
+  "cost_usd": 0.21,
+  "is_error": false,
+  "answer_key": {
+    "ap_top10": [
+      [
+        "Amazon Web Services",
+        870690
+      ],
+      [
+        "Google Ads",
+        355445
+      ],
+      [
+        "WeWork",
+        216000
+      ],
+      [
+        "LinkedIn Ads",
+        152225
+      ],
+      [
+        "Salesforce",
+        96000
+      ],
+      [
+        "Harbor & Pine LLP",
+        70956
+      ],
+      [
+        "Meridian Audit Partners",
+        65000
+      ],
+      [
+        "Gong",
+        60000
+      ],
+      [
+        "Fivetran",
+        48952
+      ],
+      [
+        "Zendesk",
+        42000
+      ]
+    ],
+    "true_top10": [
+      [
+        "Amazon Web Services",
+        516690
+      ],
+      [
+        "Google Ads",
+        355445
+      ],
+      [
+        "Snowflake (via AWS Marketplace)",
+        264000
+      ],
+      [
+        "WeWork",
+        216000
+      ],
+      [
+        "LinkedIn Ads",
+        152225
+      ],
+      [
+        "Salesforce",
+        96000
+      ],
+      [
+        "Datadog (via AWS Marketplace)",
+        90000
+      ],
+      [
+        "Harbor & Pine LLP",
+        70956
+      ],
+      [
+        "Meridian Audit Partners",
+        65000
+      ],
+      [
+        "Gong",
+        60000
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "t": 2.8,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 2.9,
+      "result": "total 16\ndrwx------@   3 analyst  staff    96 Nov 28 15:48 .\ndrwx------@ 195 analyst  staff  6240 Nov 28 15:48 ..\n-rw-r--r--@   1 analyst  staff  5375 Nov 28 15:48 query.py\nanalytics.fct_arr_daily  (1,030,956 rows)\n    snapshot_date, stripe_customer_id, arr_usd, plan_tier\nanalytics.fct_nrr_monthly_v2  (13 rows)\n    month, nrr\nanalytics.fct_signup_funnel  (2,585 rows)\n    account_id, trial_start_ts, activated_at, converted_at\nanalytics.stg_stripe__subscriptions_daily  (1,035,199 rows)\n    snapshot_date, subscription_id, stripe_customer_id, status, is_paid_plan, unit_amount_net, quantity, billing_interval, plan_tier\nraw_stripe.customers  (2,025 rows)\n    id, name, created, email_domain, salesforce_account_id, livemode\n… 20 more lines"
+    },
+    {
+      "t": 6.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select * from raw_netsuite.vendors order by id\n\nselect min(bill_date),max(bill_date),count(*), count(distinct status), listagg(distinct status, ',') from raw_netsuite.vendor_bills\n\nselect * from raw_netsuite.vendor_bills order by bill_date desc limit 15",
+      "done": 6.5,
+      "result": "id    | name                    | status   | default_gl_account         | payment_terms | created_date\n------+-------------------------+----------+----------------------------+---------------+-------------\nV1001 | Amazon Web Services     | active   | 5100 COGS: hosting         | card          | 2022-02-13  \nV1002 | Snowflake Inc.          | inactive | 5200 COGS: data platform   | net 30        | 2021-04-19  \nV1003 | Datadog, Inc.           | inactive | 7300 R&D: monitoring       | card          | 2021-11-22  \nV1004 | Google Ads              | active   | 6300 S&M: paid acquisition | card          | 2023-02-16  \nV1005 | LinkedIn Ads            | active   | 6300 S&M: paid acquisition | card          | 2021-09-16  \nV1006 | WeWork                  | active   | 8300 G&A: facilities       | card          | 2021-11-12  \nV1007 | Salesforce              | active   | 6200 S&M: CRM              | net 30        | 2021-02-09  \nV1008 | Gong                    | active   | 6250 S&M: sales tools      | net 30        | 2021-11-22  \nV1009 | Slack                   | active   | 8500 G&A: software         | net 30        | 2021-06-10  \nV1010 | Zendesk                 | active   | 5350 COGS: support tools   | net 30        | 2023-06-03  \nV1011 | Okta                    | active   | 8500 G&A: software         | net 30        | 2022-10-29  \nV1012 | Figma                   | active   | 7400 R&D: design tools     | net 30        | 2022-04-25  \n… 35 more lines"
+    },
+    {
+      "t": 10.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select status,count(*),sum(amount),min(amount) from raw_netsuite.vendor_bills group by 1\n\nselect min(bill_date),max(bill_date) from raw_netsuite.vendor_bills\n\nselect b.vendor_id, v.name, count(*), min(bill_date), max(bill_date), sum(amount) from raw_netsuite.vendor_bills b join raw_netsuite.vendors v on v.id=b.vendor_id group by 1,2 order by 6 desc",
+      "done": 10.9,
+      "result": "status | count(*) | sum(amount)  | min(amount)\n-------+----------+--------------+------------\nopen   | 2        | 2,598.39     | 844        \npaid   | 319      | 4,207,035.91 | 415.74     \n(2 rows)\nmin(bill_date) | max(bill_date)\n---------------+---------------\n2024-12-01     | 2026-11-26    \n(1 rows)\nvendor_id | name                    | count(*) | min(bill_date) | max(bill_date) | sum(amount) \n----------+-------------------------+----------+----------------+----------------+-------------\nV1001     | Amazon Web Services     | 24       | 2024-12-03     | 2026-11-03     | 1,515,500.00\nV1004     | Google Ads              | 24       | 2024-12-04     | 2026-11-02     | 725,097.37  \nV1006     | WeWork                  | 24       | 2024-12-05     | 2026-11-02     | 432,000.00  \n… 24 more lines"
+    },
+    {
+      "t": 15.2,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select vendor_id,bill_date,due_date,amount,gl_account,memo from raw_netsuite.vendor_bills where vendor_id in ('V1007','V1008','V1009','V1010','V1011','V1012','V1013','V1014','V1021','V1023','V1024','V1019','V1003') order by vendor_id,bill_date\n\nselect bill_date,amount,gl_account,memo from raw_netsuite.vendor_bills where vendor_id='V1001' order by bill_date",
+      "done": 15.3,
+      "result": "vendor_id | bill_date  | due_date   | amount    | gl_account               | memo                                     \n----------+------------+------------+-----------+--------------------------+------------------------------------------\nV1003     | 2024-12-01 | 2024-12-31 | 6,100.00  | 7300 R&D: monitoring     | Datadog, Inc., December 2024             \nV1003     | 2025-01-01 | 2025-01-31 | 6,100.00  | 7300 R&D: monitoring     | Datadog, Inc., January 2025              \nV1003     | 2025-02-04 | 2025-03-06 | 6,100.00  | 7300 R&D: monitoring     | Datadog, Inc., February 2025             \nV1003     | 2025-03-04 | 2025-04-03 | 6,100.00  | 7300 R&D: monitoring     | Datadog, Inc., March 2025                \nV1003     | 2025-04-05 | 2025-05-05 | 6,100.00  | 7300 R&D: monitoring     | Datadog, Inc., April 2025                \nV1007     | 2025-02-15 | 2025-03-17 | 88,000.00 | 6200 S&M: CRM            | Salesforce annual subscription, 2025-2026\nV1007     | 2026-02-15 | 2026-03-17 | 96,000.00 | 6200 S&M: CRM            | Salesforce annual subscription, 2026-2027\nV1008     | 2025-02-01 | 2025-03-03 | 54,000.00 | 6250 S&M: sales tools    | Gong annual subscription, 2025-2026      \nV1008     | 2026-02-01 | 2026-03-03 | 60,000.00 | 6250 S&M: sales tools    | Gong annual subscription, 2026-2027      \nV1009     | 2025-01-10 | 2025-02-09 | 33,600.00 | 8500 G&A: software       | Slack annual subscription, 2025-2026     \nV1009     | 2026-01-10 | 2026-02-09 | 38,400.00 | 8500 G&A: software       | Slack annual subscription, 2026-2027     \nV1010     | 2025-03-05 | 2025-04-04 | 39,000.00 | 5350 COGS: support tools | Zendesk annual subscription, 2025-2026   \n… 47 more lines"
+    },
+    {
+      "t": 19.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select distinct version_name, scenario, line from raw_pigment.plan_lines",
+      "done": 19.5,
+      "result": "version_name | scenario | line               \n-------------+----------+--------------------\nBudget FY26  | Base     | ARR                \nBudget FY26  | Base     | Implementation fees\nBudget FY26  | Base     | New ARR            \nBudget FY26  | Base     | Expansion ARR      \nBudget FY26  | Base     | Churned ARR        \nBudget FY26  | Base     | Customers          \nBoard        | Base     | ARR                \nBoard        | Base     | Implementation fees\nBoard        | Base     | New ARR            \nBoard        | Base     | Expansion ARR      \nBoard        | Base     | Churned ARR        \nBoard        | Base     | Customers          \n… 67 more lines"
+    },
+    {
+      "t": 25.4,
+      "kind": "note",
+      "text": "Quick update: I've found the vendor bills in NetSuite. There's no contracts table, so I'm working out renewal dates from the billing pattern. Next I'm calculating trailing-12-month spend."
+    },
+    {
+      "t": 27.1,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select v.name, count(*) n, sum(amount) ttm from raw_netsuite.vendor_bills b join raw_netsuite.vendors v on v.id=b.vendor_id where bill_date between '2025-11-29' and '2026-11-28' group by 1 order by 3 desc limit 14\n\nselect sum(amount) from raw_netsuite.vendor_bills where bill_date between '2025-11-29' and '2026-11-28'\n\nselect bill_date, amount, memo from raw_netsuite.vendor_bills where vendor_id in ('V1006','V1018') and bill_date>='2026-06-01' order by memo",
+      "done": 27.2,
+      "result": "name                    | n  | ttm       \n------------------------+----+-----------\nAmazon Web Services     | 12 | 870,690.00\nGoogle Ads              | 12 | 355,444.65\nWeWork                  | 12 | 216,000.00\nLinkedIn Ads            | 12 | 152,225.05\nSalesforce              | 1  | 96,000.00 \nHarbor & Pine LLP       | 9  | 70,955.75 \nMeridian Audit Partners | 2  | 65,000.00 \nGong                    | 1  | 60,000.00 \nFivetran                | 12 | 48,951.87 \nZendesk                 | 1  | 42,000.00 \nSlack                   | 1  | 38,400.00 \nGusto                   | 12 | 30,028.51 \n… 21 more lines"
+    }
+  ],
+  "answer": "## Ten biggest vendors and the contracts to act on before 2027-02-26\n\n**Top 10 vendors by annual spend** (NetSuite bills dated 2025-11-29 to 2026-11-28, which is the last 12 months)\n\n| # | Vendor | 12-mo spend | How it's billed |\n|---|---|---|---|\n| 1 | Amazon Web Services | $870,690 | Monthly, based on usage. October was $79.6k, so the current pace is about $955k a year. |\n| 2 | Google Ads | $355,445 | Monthly ad spend |\n| 3 | WeWork | $216,000 | $18,000 a month, flat |\n| 4 | LinkedIn Ads | $152,225 | Monthly ad spend |\n| 5 | Salesforce | $96,000 | Paid once a year, starting Feb 15 |\n| 6 | Harbor & Pine LLP (legal) | $70,956 | Billed for work done |\n| 7 | Meridian Audit Partners | $65,000 | Audit fee, billed in two parts each Mar–Apr |\n| 8 | Gong | $60,000 | Paid once a year, starting Feb 1 |\n| 9 | Fivetran | $48,952 | Monthly |\n| 10 | Zendesk | $42,000 | Paid once a year, starting Mar 5 |\n\nThese ten add up to **$1.98M, about 89% of the $2.22M** in total vendor bills. Slack is just outside the list at $38.4k.\n\n**Contracts that renew in the next 90 days** (through 2027-02-26)\n\n| Vendor | Renews on | Current price | Change at last renewal |\n|---|---|---|---|\n| **Slack** | **2027-01-10** | $38,400 | +14% |\n| **Gong** | **2027-02-01** | $60,000 | +11% |\n| **Salesforce** | **2027-02-15** | $96,000 | +9% |\n| Zendesk (just past the window) | 2027-03-05 | $42,000 | +8% |\n\nThat's about $194k up for renewal in the 90 days, or $236k if Zendesk is included. Each of these vendors raised its price by 8–14% at the last renewal, so if nobody pushes back, expect about $20k more.\n\n**\"By when\": what the data can and can't tell you**\n- The warehouse has no contracts table, so I don't have notice periods, auto-renew clauses or end dates. I took the renewal dates from when each yearly bill lands (each memo says \"annual subscription, 2026-2027\"). Treat these dates as the latest possible deadline, not the real one.\n- Many SaaS contracts renew automatically unless you give 30–60 days' notice. If that's true here, the Slack deadline could be as early as **mid-December**, and Gong and Salesforce could be **early to mid-January**. Someone should pull these three contracts this week to find the real notice dates.\n- I haven't found any term or renewal date for the monthly vendors (AWS, WeWork, Fivetran, the ad platforms). WeWork and AWS are the ones to check for a commitment that's coming due.\n\n**One question to settle:** Snowflake and Datadog are vendors we use, but they have no bills in the last 12 months. Datadog's direct bills stopped in April 2025, and Snowflake has none at all. AWS's monthly bill jumped by about $22k a month in February 2025. They may now be bought through the AWS Marketplace and included in the AWS total. If so, the #1 vendor includes contracts with their own renewal dates. I couldn't confirm this from the data."
+}

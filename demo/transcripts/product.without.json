@@ -1,0 +1,99 @@
+{
+  "question_id": "product",
+  "side": "without",
+  "asker": "The Head of Product",
+  "question": "Map the trial funnel for accounts that signed up in October 2026, from sign-up to paid. Where are we losing the most accounts, and which step should we fix first?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": false,
+  "model": "claude-opus-5-5",
+  "duration_s": 69.4,
+  "turns": 10,
+  "cost_usd": 0.26,
+  "is_error": false,
+  "answer_key": {
+    "october_signups": 443,
+    "ran_a_workflow": 299,
+    "activated_per_definition": 73,
+    "paid_within_30_days": 32,
+    "paid_from_activated": 28,
+    "paid_from_solo_runners": 3
+  },
+  "steps": [
+    {
+      "t": 6.0,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 6.2,
+      "result": "total 16\ndrwx------@   3 analyst  staff    96 Nov 28 15:52 .\ndrwx------@ 193 analyst  staff  6176 Nov 28 15:52 ..\n-rw-r--r--@   1 analyst  staff  5375 Nov 28 15:52 query.py\nanalytics.fct_arr_daily  (1,030,956 rows)\n    snapshot_date, stripe_customer_id, arr_usd, plan_tier\nanalytics.fct_nrr_monthly_v2  (13 rows)\n    month, nrr\nanalytics.fct_signup_funnel  (2,569 rows)\n    account_id, trial_start_ts, activated_at, converted_at\nanalytics.stg_stripe__subscriptions_daily  (1,035,199 rows)\n    snapshot_date, subscription_id, stripe_customer_id, status, is_paid_plan, unit_amount_net, quantity, billing_interval, plan_tier\nraw_stripe.customers  (2,025 rows)\n    id, name, created, email_domain, salesforce_account_id, livemode\n… 20 more lines"
+    },
+    {
+      "t": 9.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select event, count(*), count(distinct account_id), min(ts), max(ts) from raw_events.tracks group by 1 order by 2 desc\n\nselect * from analytics.fct_signup_funnel limit 5\n\nselect date_trunc('month',trial_start_ts) m, count(*), count(distinct account_id), count(activated_at), count(converted_at) from analytics.fct_signup_funnel group by 1 order by 1",
+      "done": 9.9,
+      "result": "#!/usr/bin/env python3\n\"\"\"Read-only SQL against Lumen's demo warehouse (built by build.py).\n\n    python3 query.py \"select * from analytics.fct_nrr_monthly_v2 order by month desc limit 3\"\n    python3 query.py --tables          list every table with its columns and row count\n\nSchemas work as in Snowflake (`analytics.fct_arr_daily`, `raw_stripe.invoices`, ...). A few Snowflake\nfunctions are emulated so certified SQL runs as written: last_day(d), dateadd(part, n, d),\ndatediff(part, a, b) and date_trunc(part, d). Results print as an aligned table, at most 200 rows.\n\"\"\"\nfrom __future__ import annotations\n\nimport datetime as dt\nimport functools\n… 70 more lines"
+    },
+    {
+      "t": 14.2,
+      "kind": "read",
+      "label": "query.py",
+      "done": 14.2
+    },
+    {
+      "t": 16.4,
+      "kind": "note",
+      "text": "Let me rebuild the funnel from raw events and compare to the funnel table."
+    },
+    {
+      "t": 21.2,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with a as (select account_id, min(case when event='account_created' then ts end) c, min(case when event='workflow_created' then ts end) wc, min(case when event='workflow_run' then ts end) wr, min(case when event='subscription_started' then ts end) ss from raw_events.tracks group by 1)\nselect count(*) n, count(c), count(wc), count(wr), count(ss), sum(wc is not null and wr is not null), sum(ss is not null and wc is null), sum(ss is not null and wr is null) from a join analytics.fct_signup_funnel f using(account_id) where f.trial_start_ts>='2026-10-01' and f.trial_start_ts<'2026-11-01'\n\nwith a as (select account_id, min(case when event='workflow_created' then ts end) wc, min(case when event='workflow_run' then ts end) wr, min(case when event='subscription_started' then ts end) ss from raw_events.tracks group by 1)\nselect (f.activated_at = a.wc) eq_wc, (f.activated_at=a.wr) eq_wr, f.activated_at is null an, (f.converted_at=a.ss) eq_ss, f.converted_at is null cn, a.ss is null ssn, count(*) from analytics.fct_signup_funnel f join a using(account_id) where f.trial_start_ts>='2026-10-01' and f.trial_start_ts<'2026-11-01' group by 1,2,3,4,5,6\n\nselect event, trigger, count(*) from raw_events.tracks group by 1,2",
+      "done": 21.2,
+      "result": "Contains brace with quote character (expansion obfuscation)",
+      "error": true
+    },
+    {
+      "t": 27.3,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with a as (select account_id, min(case when event='account_created' then ts end) c, min(case when event='workflow_created' then ts end) wc, min(case when event='workflow_run' then ts end) wr, min(case when event='subscription_started' then ts end) ss from raw_events.tracks group by 1)\nselect count(*) n, count(c), count(wc), count(wr), count(ss), sum(wc is not null and wr is not null), sum(ss is not null and wc is null), sum(ss is not null and wr is null) from a join analytics.fct_signup_funnel f using(account_id) where f.trial_start_ts>='2026-10-01' and f.trial_start_ts<'2026-11-01'\n\nwith a as (select account_id, min(case when event='workflow_created' then ts end) wc, min(case when event='workflow_run' then ts end) wr, min(case when event='subscription_started' then ts end) ss from raw_events.tracks group by 1)\nselect (f.activated_at = a.wc) eq_wc, (f.activated_at=a.wr) eq_wr, f.activated_at is null an, (f.converted_at=a.ss) eq_ss, f.converted_at is null cn, a.ss is null ssn, count(*) from analytics.fct_signup_funnel f join a using(account_id) where f.trial_start_ts>='2026-10-01' and f.trial_start_ts<'2026-11-01' group by 1,2,3,4,5,6\n\nselect event, trigger, count(*) from raw_events.tracks group by 1,2",
+      "done": 27.4,
+      "result": "n   | count(c) | count(wc) | count(wr) | count(ss) | sum(wc is not null and wr is not null) | sum(ss is not null and wc is null) | sum(ss is not null and wr is \n----+----------+-----------+-----------+-----------+----------------------------------------+------------------------------------+------------------------------\n443 | 443      | 299       | 299       | 37        | 299                                    | 1                                  | 1                            \n(1 rows)\neq_wc | eq_wr | an | eq_ss | cn | ssn | count(*)\n------+-------+----+-------+----+-----+---------\nNULL  | NULL  | 1  | NULL  | 1  | 1   | 143     \nNULL  | NULL  | 1  | 1     | 0  | 0   | 1       \n0     | 1     | 0  | NULL  | 1  | 1   | 263     \n0     | 1     | 0  | 1     | 0  | 0   | 36      \n(4 rows)\nevent                | trigger | count(*)\n---------------------+---------+---------\naccount_created      | NULL    | 2569    \n… 5 more lines"
+    },
+    {
+      "t": 33.6,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select * from raw_events.tracks where account_id in ('acct_00001','acct_00003') order by account_id, ts limit 40\n\nwith a as (select account_id, min(case when event='account_created' then ts end) c, min(case when event='workflow_created' then ts end) wc, min(case when event='workflow_run' then ts end) wr, min(case when event='workflow_run' and trigger='manual' then ts end) wrm, min(case when event='workflow_run' and trigger='api' then ts end) wra from raw_events.tracks group by 1)\nselect count(*), count(wrm), count(wra), sum(wra<wrm or (wrm is null and wra is not null)), avg((julianday(wc)-julianday(c))*24) hrs_to_wc, avg((julianday(wr)-julianday(wc))*24*60) min_wc_to_wr from a where c>='2026-10-01' and c<'2026-11-01'",
+      "done": 33.7,
+      "result": "event_id    | event                | user_id    | account_id | ts                  | workflow_id     | template_id       | trigger\n------------+----------------------+------------+------------+---------------------+-----------------+-------------------+--------\nevt_0000001 | account_created      | usr_00001a | acct_00001 | 2026-06-01T18:40:00 | NULL            | NULL              | NULL   \nevt_0000002 | workflow_created     | usr_00001a | acct_00001 | 2026-06-01T19:13:50 | wf_acct_00001_1 | tpl_ticket_triage | user   \nevt_0000003 | workflow_run         | usr_00001a | acct_00001 | 2026-06-03T21:51:06 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000004 | workflow_run         | usr_00001a | acct_00001 | 2026-06-04T08:34:39 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000005 | workflow_run         | usr_00001a | acct_00001 | 2026-06-05T10:49:53 | wf_acct_00001_1 | tpl_ticket_triage | api    \nevt_0000006 | workflow_run         | usr_00001a | acct_00001 | 2026-06-07T23:07:52 | wf_acct_00001_1 | tpl_ticket_triage | api    \nevt_0000007 | workflow_run         | usr_00001c | acct_00001 | 2026-06-09T07:10:07 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000008 | workflow_run         | usr_00001b | acct_00001 | 2026-06-09T11:26:40 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000009 | workflow_run         | usr_00001b | acct_00001 | 2026-06-09T22:51:04 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000010 | workflow_run         | usr_00001c | acct_00001 | 2026-06-10T03:00:41 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000011 | workflow_run         | usr_00001a | acct_00001 | 2026-06-10T08:51:27 | wf_acct_00001_1 | tpl_ticket_triage | manual \nevt_0000012 | workflow_run         | usr_00001a | acct_00001 | 2026-06-10T22:06:16 | wf_acct_00001_1 | tpl_ticket_triage | api    \n… 19 more lines"
+    },
+    {
+      "t": 41.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select round(julianday(trial_end)-julianday(trial_start)) len, count(*) from raw_stripe.subscriptions group by 1\n\nselect case when julianday(converted_at)-julianday(trial_start_ts)<=7 then 'a<=7' when julianday(converted_at)-julianday(trial_start_ts)<=14 then 'b8-14' when julianday(converted_at)-julianday(trial_start_ts)<=30 then 'c15-30' else 'd>30' end b, count(*) from analytics.fct_signup_funnel where converted_at is not null and trial_start_ts<'2026-10-01' group by 1\n\nselect date_trunc('month',trial_start_ts) m, count(*) n, round(100.0*count(activated_at)/count(*),1) act_pct, round(100.0*sum(converted_at is not null and activated_at is not null)/count(activated_at),1) act_to_paid, round(100.0*count(converted_at)/count(*),1) paid_pct from analytics.fct_signup_funnel group by 1",
+      "done": 41.5,
+      "result": "len  | count(*)\n-----+---------\nNULL | 2026    \n(1 rows)\nb      | count(*)\n-------+---------\na<=7   | 15      \nb8-14  | 40      \nc15-30 | 72      \nd>30   | 26      \n(4 rows)\nm          | n   | act_pct | act_to_paid | paid_pct\n-----------+-----+---------+-------------+---------\n2026-06-01 | 426 | 66      | 14.9        | 9.9     \n… 6 more lines"
+    },
+    {
+      "t": 49.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select date_trunc('month',trial_start_ts) m, count(*) n, count(activated_at) act, sum(julianday(activated_at)-julianday(trial_start_ts)<=27) act27, count(converted_at) paid, sum(julianday(converted_at)-julianday(trial_start_ts)<=27) paid27, sum(julianday(converted_at)-julianday(trial_start_ts)<=27 and activated_at is not null) actpaid27 from analytics.fct_signup_funnel group by 1\n\nselect * from raw_stripe.customers limit 3\n\nselect * from analytics.fct_signup_funnel where converted_at is not null and activated_at is null and trial_start_ts like '2026-10%'",
+      "done": 49.1,
+      "result": "m          | n   | act | act27 | paid | paid27 | actpaid27\n-----------+-----+-----+-------+------+--------+----------\n2026-06-01 | 426 | 281 | 281   | 42   | 32     | 32       \n2026-07-01 | 465 | 279 | 279   | 28   | 21     | 20       \n2026-08-01 | 426 | 239 | 239   | 36   | 29     | 29       \n2026-09-01 | 442 | 274 | 274   | 47   | 42     | 41       \n2026-10-01 | 443 | 299 | 299   | 37   | 31     | 30       \n2026-11-01 | 367 | 169 | 169   | 5    | 5      | 5        \n(6 rows)\nid                 | name                    | created    | email_domain        | salesforce_account_id | livemode\n-------------------+-------------------------+------------+---------------------+-----------------------+---------\ncus_DhU4XgaOzyx7J3 | Acme Logistics          | 2023-03-15 | acme.example        | 001C7HO000VKFVOAAA    | 1       \ncus_Bbjl2y4y5qtO2o | Kestrel Dental Partners | 2024-06-03 | kestrel.example     | 001NDMOFEFGXHAZAAA    | 1       \ncus_5xu09kc24Qo4YX | Copperlight Clinics     | 2022-02-03 | copperlight.example | NULL                  | 1       \n… 5 more lines"
+    },
+    {
+      "t": 57.7,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with r as (select t.account_id, count(*) runs, sum(trigger='api') api, count(distinct user_id) users from raw_events.tracks t join analytics.fct_signup_funnel f using(account_id) where event='workflow_run' and f.trial_start_ts like '2026-10%' and (f.converted_at is null or t.ts<f.converted_at) group by 1)\nselect case when runs=1 then '1' when runs<=5 then '2-5' else '6+' end rb, api>0 has_api, count(*), sum(f.converted_at is not null) paid from r join analytics.fct_signup_funnel f using(account_id) group by 1,2\n\nselect round(avg(julianday(activated_at)-julianday(trial_start_ts)),1) avg_days, max(julianday(activated_at)-julianday(trial_start_ts)) mx from analytics.fct_signup_funnel where trial_start_ts like '2026-10%'",
+      "done": 57.7,
+      "result": "rb  | has_api | count(*) | paid\n----+---------+----------+-----\n1   | 0       | 23       | 0   \n1   | 1       | 4        | 0   \n2-5 | 0       | 22       | 1   \n2-5 | 1       | 66       | 7   \n6+  | 0       | 5        | 0   \n6+  | 1       | 179      | 28  \n(6 rows)\navg_days | mx     \n---------+--------\n3.2      | 13.6738\n(1 rows)"
+    }
+  ],
+  "answer": "I've finished checking the data. The biggest loss is between activation and payment: 263 of the 299 October accounts that activated haven't paid yet. That's the step to fix first.\n\n**October 2026 sign-up cohort (443 accounts), as of Nov 27 data**\n\n| Step | Accounts | Step conversion | Lost |\n|---|---|---|---|\n| Signed up (trial start) | 443 | – | – |\n| Created first workflow | 299 | 67.5% | 144 |\n| Ran first workflow (\"activated\") | 299 | 100% | 0 |\n| Paid (subscription started) | 37 | 12.0% of activated* | 263 |\n\n*36 of the 37 payers activated first. One account (acct_01788) paid without ever creating a workflow. Overall, sign-up to paid is **8.4%**.\n\n**Where we lose accounts**\n- **Activated to paid loses 263 accounts (88% of activated trials).** That's the biggest leak by far, and it's about 1.8× the loss at the next-worst step.\n- Sign-up to first workflow loses 144 (33%). That's the second-biggest leak.\n- Creating a workflow to running it loses nobody. Everyone who builds a workflow runs it, on average about 3 days after signing up.\n\n**Why fix activated to paid first**\n- **Activation is already at its best level.** October's 67.5% is the highest of the six months (June–November range is 46–67.5%). Payment after activation sits at about 10–17% every month.\n- **The gap isn't just because October trials are young.** Many accounts take more than 2 weeks to pay: in June–September, about 64% of payers took over 14 days and about 17% took over 30. So October's 37 will grow, probably to about 45. But at the same age (27 days), October is in line with earlier months: 31 payers vs. an average of 31 for June–September. Even fully matured cohorts only reach about 15–17% from activation to paid, so this remains the biggest leak.\n- **It looks like a problem of how deeply accounts use the product, not of reaching them.** Among activated October accounts, those with only one run before paying (or by now, if they haven't paid) have 0 payers out of 27. Those with 6 or more runs that also trigger workflows through the API have 28 payers out of 179 (16%). Getting accounts from their first run to regular, API-driven use looks like the lever.\n\n**Caveats**\n- \"Activated\" here means the first workflow run, which is how the analytics funnel table defines it. I checked that table against the raw product events and the numbers match.\n- The run-count figures show a correlation, not proof that more runs cause payment.\n- These figures will go up as October trials keep converting. Re-run around late December for final numbers."
+}

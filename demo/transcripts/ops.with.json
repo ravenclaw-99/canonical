@@ -1,0 +1,156 @@
+{
+  "question_id": "ops",
+  "side": "with",
+  "asker": "The VP of Operations",
+  "question": "We're starting vendor renewals for 2027. Who are our ten biggest vendors by annual spend, and which contracts do we need to act on in the next 90 days, and by when?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": true,
+  "model": "claude-opus-5-5",
+  "duration_s": 61.0,
+  "turns": 8,
+  "cost_usd": 0.3,
+  "is_error": false,
+  "answer_key": {
+    "ap_top10": [
+      [
+        "Amazon Web Services",
+        870690
+      ],
+      [
+        "Google Ads",
+        355445
+      ],
+      [
+        "WeWork",
+        216000
+      ],
+      [
+        "LinkedIn Ads",
+        152225
+      ],
+      [
+        "Salesforce",
+        96000
+      ],
+      [
+        "Harbor & Pine LLP",
+        70956
+      ],
+      [
+        "Meridian Audit Partners",
+        65000
+      ],
+      [
+        "Gong",
+        60000
+      ],
+      [
+        "Fivetran",
+        48952
+      ],
+      [
+        "Zendesk",
+        42000
+      ]
+    ],
+    "true_top10": [
+      [
+        "Amazon Web Services",
+        516690
+      ],
+      [
+        "Google Ads",
+        355445
+      ],
+      [
+        "Snowflake (via AWS Marketplace)",
+        264000
+      ],
+      [
+        "WeWork",
+        216000
+      ],
+      [
+        "LinkedIn Ads",
+        152225
+      ],
+      [
+        "Salesforce",
+        96000
+      ],
+      [
+        "Datadog (via AWS Marketplace)",
+        90000
+      ],
+      [
+        "Harbor & Pine LLP",
+        70956
+      ],
+      [
+        "Meridian Audit Partners",
+        65000
+      ],
+      [
+        "Gong",
+        60000
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "t": 3.7,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 3.8,
+      "result": "AGENTS.md\nCLAUDE.md\nINDEX.md\nREADME.md\nanalytics-reference\nexecution\nindex.json\nquery.py\nsystem\nindex.json\nanalytics-reference/product/engagement-mapping.md\nanalytics-reference/finance/expense-tracking.md\nanalytics-reference/finance/ap-ar.md\nanalytics-reference/finance/vendors.md\n… 30 more lines"
+    },
+    {
+      "t": 7.2,
+      "kind": "read",
+      "label": "analytics-reference/finance/vendors.md, analytics-reference/finance/ap-ar.md, analytics-reference/finance/expense-tracking.md",
+      "done": 7.2
+    },
+    {
+      "t": 11.1,
+      "kind": "read",
+      "label": "execution/tooling/warehouse-mcp.md",
+      "done": 11.2
+    },
+    {
+      "t": 14.5,
+      "kind": "read",
+      "label": "system/reports/proactive-enrichment.md",
+      "done": 14.5
+    },
+    {
+      "t": 16.2,
+      "kind": "note",
+      "text": "Now the AP data."
+    },
+    {
+      "t": 17.7,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select * from raw_netsuite.vendors order by name\n\nselect min(bill_date), max(bill_date), count(*), count(distinct status) from raw_netsuite.vendor_bills\n\nselect status, count(*), sum(amount) from raw_netsuite.vendor_bills group by 1",
+      "done": 17.8,
+      "result": "id    | name                    | status   | default_gl_account         | payment_terms | created_date\n------+-------------------------+----------+----------------------------+---------------+-------------\nV1021 | 1Password               | active   | 8500 G&A: software         | net 30        | 2021-02-16  \nV1001 | Amazon Web Services     | active   | 5100 COGS: hosting         | card          | 2022-02-13  \nV1024 | Calendly                | active   | 6250 S&M: sales tools      | net 30        | 2021-04-14  \nV1013 | Carta                   | active   | 8600 G&A: legal & equity   | net 30        | 2023-02-28  \nV1003 | Datadog, Inc.           | inactive | 7300 R&D: monitoring       | card          | 2021-11-22  \nV1026 | Delta Air Lines         | active   | 8800 G&A: travel           | net 30        | 2023-05-24  \nV1022 | Expensify               | active   | 8500 G&A: software         | card          | 2022-10-09  \nV1012 | Figma                   | active   | 7400 R&D: design tools     | net 30        | 2022-04-25  \nV1015 | Fivetran                | active   | 8200 G&A: data tooling     | card          | 2022-06-24  \nV1008 | Gong                    | active   | 6250 S&M: sales tools      | net 30        | 2021-11-22  \nV1004 | Google Ads              | active   | 6300 S&M: paid acquisition | card          | 2023-02-16  \nV1017 | Google Workspace        | active   | 8500 G&A: software         | card          | 2022-07-21  \n… 25 more lines"
+    },
+    {
+      "t": 22.7,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select v.name, count(*) n, sum(case when bill_date>='2025-12-01' then amount end) ttm_dec_nov, sum(case when bill_date>='2024-12-01' and bill_date<'2025-12-01' then amount end) prior12, min(bill_date), max(bill_date) from raw_netsuite.vendor_bills b join raw_netsuite.vendors v on v.id=b.vendor_id group by 1 order by 3 desc nulls last",
+      "done": 22.8,
+      "result": "name                    | n  | ttm_dec_nov | prior12    | min(bill_date) | max(bill_date)\n------------------------+----+-------------+------------+----------------+---------------\nAmazon Web Services     | 24 | 870,690.00  | 644,810.00 | 2024-12-03     | 2026-11-03    \nGoogle Ads              | 24 | 355,444.65  | 369,652.72 | 2024-12-04     | 2026-11-02    \nWeWork                  | 24 | 216,000.00  | 216,000.00 | 2024-12-05     | 2026-11-02    \nLinkedIn Ads            | 24 | 152,225.05  | 143,823.24 | 2024-12-03     | 2026-11-04    \nSalesforce              | 2  | 96,000.00   | 88,000.00  | 2025-02-15     | 2026-02-15    \nHarbor & Pine LLP       | 20 | 70,955.75   | 67,529.92  | 2024-12-18     | 2026-10-20    \nMeridian Audit Partners | 4  | 65,000.00   | 65,000.00  | 2025-03-21     | 2026-04-21    \nGong                    | 2  | 60,000.00   | 54,000.00  | 2025-02-01     | 2026-02-01    \nFivetran                | 24 | 48,951.87   | 47,460.55  | 2024-12-05     | 2026-11-03    \nZendesk                 | 2  | 42,000.00   | 39,000.00  | 2025-03-05     | 2026-03-05    \nSlack                   | 2  | 38,400.00   | 33,600.00  | 2025-01-10     | 2026-01-10    \nGusto                   | 24 | 30,028.51   | 29,449.97  | 2024-12-01     | 2026-11-05    \n… 15 more lines"
+    },
+    {
+      "t": 27.5,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select bill_date, amount, gl_account, memo from raw_netsuite.vendor_bills where vendor_id in ('V1001','V1002','V1003','V1006') order by vendor_id, bill_date",
+      "done": 27.5,
+      "result": "bill_date  | amount    | gl_account           | memo                                           \n-----------+-----------+----------------------+------------------------------------------------\n2024-12-03 | 29,330.00 | 5100 COGS: hosting   | AWS invoice, November 2024 (consolidated bill) \n2025-01-03 | 30,430.00 | 5100 COGS: hosting   | AWS invoice, December 2024 (consolidated bill) \n2025-02-03 | 31,500.00 | 5100 COGS: hosting   | AWS invoice, January 2025 (consolidated bill)  \n2025-03-03 | 53,420.00 | 5100 COGS: hosting   | AWS invoice, February 2025 (consolidated bill) \n2025-04-03 | 54,920.00 | 5100 COGS: hosting   | AWS invoice, March 2025 (consolidated bill)    \n2025-05-03 | 54,980.00 | 5100 COGS: hosting   | AWS invoice, April 2025 (consolidated bill)    \n2025-06-03 | 62,400.00 | 5100 COGS: hosting   | AWS invoice, May 2025 (consolidated bill)      \n2025-07-03 | 63,850.00 | 5100 COGS: hosting   | AWS invoice, June 2025 (consolidated bill)     \n2025-08-03 | 65,680.00 | 5100 COGS: hosting   | AWS invoice, July 2025 (consolidated bill)     \n2025-09-03 | 64,760.00 | 5100 COGS: hosting   | AWS invoice, August 2025 (consolidated bill)   \n2025-10-03 | 66,310.00 | 5100 COGS: hosting   | AWS invoice, September 2025 (consolidated bill)\n2025-11-03 | 67,230.00 | 5100 COGS: hosting   | AWS invoice, October 2025 (consolidated bill)  \n… 42 more lines"
+    }
+  ],
+  "answer": "I ranked vendors by the last 12 months of billed spend (NetSuite bills dated 2025-12-01 to 2026-11-28). AWS, Snowflake and Datadog are split out from the single AWS bill, as `register.vendors` requires. Four notice deadlines fall in the next three weeks, and WeWork's is **this Tuesday, Dec 1**.\n\n## Top 10 vendors by annual spend\n\n| # | Vendor | Last 12 months | Note |\n|---|---|---|---|\n| 1 | AWS (hosting only) | **$516.7K** | The AWS bill was $870.7K; Snowflake and Datadog removed |\n| 2 | Google Ads | $355.4K | Usage-billed, no contract |\n| 3 | Snowflake | $264.0K | $22K/mo, billed on the AWS invoice |\n| 4 | WeWork | $216.0K | $18K/mo |\n| 5 | LinkedIn Ads | $152.2K | Usage-billed, no contract |\n| 6 | Salesforce | $96.0K | Annual (up from $88K) |\n| 7 | Datadog | $90.0K | $7.5K/mo, billed on the AWS invoice |\n| 8 | Harbor & Pine LLP | $71.0K | Legal, billed as used |\n| 9 | Meridian Audit Partners | $65.0K | Annual audit engagement |\n| 10 | Gong | $60.0K | Annual (up from $54K) |\n\nNext are Fivetran ($49.0K) and Zendesk ($42.0K). If you go by NetSuite's vendor names alone, Snowflake and Datadog vanish and AWS looks like $871K. That would get both the ranking and the renewal list wrong.\n\n## Contracts to act on in the next 90 days (through 2027-02-26)\n\nContracts renew automatically unless we give notice, so the deadline is the renewal date minus the notice period (`register.vendors`).\n\n| Give notice or renegotiate by | Vendor | Renewal | Notice | Owner |\n|---|---|---|---|---|\n| **2026-12-01 (Tue)** | WeWork ($216K/yr) | 2026-12-31 | 30 days | ops |\n| **2026-12-11** | Slack ($38K) | 2027-01-10 | 30 days | it |\n| **2026-12-17** | Salesforce ($96K) | 2027-02-15 | 60 days | revops |\n| **2026-12-18** | Gong ($60K) | 2027-02-01 | 45 days | revops |\n| **2026-12-31** (formally Jan 1, a holiday) | Snowflake ($264K) | 2027-01-31 | 30 days | data + eng |\n| January 2027 | Meridian Audit | New engagement letter each January | none | finance |\n| **2027-02-03** | Zendesk ($42K) | 2027-03-05 | 30 days | cx |\n| **2027-02-19** | Okta ($24K) | 2027-04-20 | 60 days | it |\n\n**Start planning in this window, but the deadline is later:**\n- **Datadog:** notice is due 2027-03-31, and the 90-day planning window opens 2026-12-31.\n- **AWS:** the spending commitment runs to 2027-06-30 with no notice period, so it's worth starting that renegotiation early.\n\n## Two things to know\n1. **Snowflake and Datadog count toward our AWS spending commitment** of $900K a year through 2027-06-30. Last 12 months on the AWS bill was $871K, and the current run rate is about $956K a year. If we cut Snowflake ($264K) or Datadog ($90K) without replacing that spend, we could fall short of the commitment. Talk to eng before renegotiating either one, and handle Snowflake (Dec 31) together with the AWS renewal.\n2. **WeWork is the urgent one.** Our second-biggest contract has a notice deadline 3 days away. Ops needs to decide this weekend or Monday whether to renew, renegotiate or give notice.\n\n## How I got these numbers\n- **Annual spend** is what was billed over the last 12 months (`raw_netsuite.vendor_bills`). AWS bills on the 3rd for the prior month, so this covers usage from November 2025 to October 2026. For annual contracts it's the latest invoice. There's no governed vendor-spend metric or certified query, so this is my own calculation from the billing data.\n- **Contract terms** (renewal dates, notice periods, the Snowflake/Datadog amounts) come from `register.vendors` (reviewed 2026-10-12), not NetSuite. NetSuite only shows what was billed.\n- **Hex** ($18K a year, signed 2026-11-20) isn't in the register yet (pending enrichment finding `ENR-cba664`). It renews 2027-11-20, so it doesn't affect this list.\n\n**Confidence: high** for the deadlines and the top 7. For #8–10 it's medium-high: Harbor & Pine, Meridian and Gong are only $11K apart, and legal fees vary month to month. The Snowflake and Datadog figures use the contracted monthly amounts from the register, not a line-by-line breakdown of the AWS invoice."
+}

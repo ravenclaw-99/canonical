@@ -31,10 +31,12 @@
       "severity": "high",
       "kind": "pipeline_change",
       "where": "analytics-reference/data/certified-queries/fct-nrr-monthly.md#v2-rebuild",
-      "message": "lumen/data-pipelines#412 rebuilt NRR as analytics.fct_nrr_monthly_v2 and dropped the old table, but the certified query and the NRR metric still point at analytics.fct_nrr_monthly.",
-      "proposed_fix": "Finance re-certifies the NRR query against fct_nrr_monthly_v2, using the same \u00b10.3-point board-pack test, then the metric's implementation moves to the new table. Same root cause as SCH-902bfe; resolve the two together.",
+      "message": "lumen/data-pipelines#412 rebuilt NRR as analytics.fct_nrr_monthly_v2 and dropped the old table, but the certified query and the NRR metric still point at analytics.fct_nrr_monthly. The rebuild also uses the June ARR logic, so it counts Launch Program free months.",
+      "proposed_fix": "Don't re-certify v2 as it stands. Data rebuilds it on the 2026-10-19 SQL of query.fct-arr-daily (with lumen/data-pipelines#418), then finance re-certifies it with the same \u00b10.3-point board-pack test, and the metric's implementation moves to the new table. Until then, report NRR by running query.fct-nrr-monthly. Same root cause as SCH-902bfe; resolve the two together.",
       "evidence": [
-        "https://github.com/lumen/data-pipelines/pull/412, merged 2026-11-17: \"Rebuild NRR on stg_stripe__subscriptions_daily. fct_nrr_monthly is dropped after 2026-11-20.\"",
+        "https://github.com/lumen/data-pipelines/pull/412, merged 2026-11-17: \"Rebuild NRR directly on stg_stripe__subscriptions_daily. fct_nrr_monthly is dropped after 2026-11-20.\"",
+        "The PR's SQL: `where status = 'active' and is_paid_plan`, with no join to `raw_stripe.discounts`. [[query.fct-arr-daily]], re-certified 2026-10-19, leaves out subscriptions under a 100%-off coupon.",
+        "[[source.salesforce]]: Acme Logistics' Launch Program add-on ($216K a year) has been on a 100%-off coupon since 2026-10-15, so v2's October NRR includes it.",
         "analytics-reference/metrics/net-revenue-retention.md: \"implementation: analytics.fct_nrr_monthly\""
       ],
       "recommended_action": "refine",

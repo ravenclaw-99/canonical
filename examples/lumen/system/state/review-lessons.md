@@ -19,6 +19,10 @@ What reviewers said when they **rejected** or **refined** a finding. Every check
 - **refine** `COH-c5f35e` (2026-11-12): Both say 'search history first'. Keep it in AGENTS.md rule 5 and have both skills point there.
 - **refine** `COH-920f6e` (2026-11-19): NRR shouldn't restate the discount rule. Keep it on metric.arr and say 'inherits' with a link.
 
+## `proactive-enrichment/contract_terms` (1 rejected or refined)
+
+- **refine** `ENR-e022cd` (2026-10-19): Put the rule on metric.arr and re-certify query.fct-arr-daily, not only a Salesforce note: free months aren't ARR.
+
 ## `proactive-enrichment/definition_change` (1 rejected or refined)
 
 - **refine** `ENR-e7d13f` (2026-10-26): Growth agreed 21 days in Slack, but finance hasn't signed off. Add it as a proposed History line, owner finance.

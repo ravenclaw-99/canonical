@@ -1,0 +1,27 @@
+{
+  "_comment": "The questions the side-by-side demo asks. record.py asks each one twice, with and without the knowledge base. Everything else is identical: same model, same prompt, same read-only warehouse.",
+  "prompt": "You're an analyst at Lumen, a B2B SaaS company. Today is 2026-11-28. The company data warehouse (a read-only Snowflake replica) is available through `python3 query.py \"<sql>\"`; run `python3 query.py --tables` to list its tables and columns. Everything you have to work with is in your working directory.\n\n{asker} asks: \"{question}\"\n\nAnswer with the number(s) and a short explanation they can use.",
+  "questions": [
+    {
+      "id": "finance",
+      "tab": "Finance Demo",
+      "asker": "The CFO",
+      "question": "Two things for the board deck. First, did we beat plan on ARR at the end of October 2026? Use the latest forecast version. Second, what was our NRR for October 2026, and what drove the change from September?",
+      "trap": "Acme Logistics' Launch Program add-on ($216K a year) has its first 3 months free, which only the order form and the knowledge base say; every modeled table counts it, so NRR reads 105.9% instead of 102.5%. Separately, the plan's ARR line includes implementation fees x12."
+    },
+    {
+      "id": "ops",
+      "tab": "Operations Demo",
+      "asker": "The VP of Operations",
+      "question": "We're starting vendor renewals for 2027. Who are our ten biggest vendors by annual spend, and which contracts do we need to act on in the next 90 days, and by when?",
+      "trap": "Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows one $871K AWS bill and the old Snowflake and Datadog vendors look inactive. Renewal dates and notice periods live only in the vendor register."
+    },
+    {
+      "id": "product",
+      "tab": "Product / Data Science Demo",
+      "asker": "The Head of Product",
+      "question": "Map the trial funnel for accounts that signed up in October 2026, from sign-up to paid. Where are we losing the most accounts, and which step should we fix first?",
+      "trap": "Lumen's activation definition needs a second person (3+ runs by 2+ users in 14 days), because solo trials almost never pay. The warehouse's activated_at is only the first run. Read naively, the funnel leaks at paying; by Lumen's definition it leaks at getting a second teammate in."
+    }
+  ]
+}

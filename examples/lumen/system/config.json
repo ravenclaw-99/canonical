@@ -4,9 +4,12 @@
     "schemas": [
       "analytics",
       "raw_stripe",
-      "raw_events"
+      "raw_events",
+      "raw_salesforce",
+      "raw_pigment",
+      "raw_netsuite"
     ],
-    "catalog_query": "select lower(table_schema) as table_schema, lower(table_name) as table_name, lower(column_name) as column_name from information_schema.columns where lower(table_schema) in ('analytics', 'raw_stripe', 'raw_events') order by 1, 2, ordinal_position"
+    "catalog_query": "select lower(table_schema) as table_schema, lower(table_name) as table_name, lower(column_name) as column_name from information_schema.columns where lower(table_schema) in ('analytics', 'raw_stripe', 'raw_events', 'raw_salesforce', 'raw_pigment', 'raw_netsuite') order by 1, 2, ordinal_position"
   },
   "key_tables_register": "register.key-tables",
   "canonical_terms": {

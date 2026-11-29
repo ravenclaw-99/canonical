@@ -1,0 +1,99 @@
+{
+  "question_id": "product",
+  "side": "with",
+  "asker": "The Head of Product",
+  "question": "Map the trial funnel for accounts that signed up in October 2026, from sign-up to paid. Where are we losing the most accounts, and which step should we fix first?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": true,
+  "model": "claude-opus-5-5",
+  "duration_s": 68.0,
+  "turns": 10,
+  "cost_usd": 0.28,
+  "is_error": false,
+  "answer_key": {
+    "october_signups": 443,
+    "ran_a_workflow": 299,
+    "activated_per_definition": 73,
+    "paid_within_30_days": 32,
+    "paid_from_activated": 28,
+    "paid_from_solo_runners": 3
+  },
+  "steps": [
+    {
+      "t": 6.0,
+      "kind": "list",
+      "label": "List files",
+      "done": 6.1,
+      "result": "AGENTS.md\nCLAUDE.md\nINDEX.md\nREADME.md\nanalytics-reference\nexecution\nindex.json\nquery.py\nsystem\nindex.json\nanalytics-reference/metrics/cac-payback.md\nanalytics-reference/metrics/trial-to-paid.md\nanalytics-reference/metrics/logo-churn-rate.md\nanalytics-reference/metrics/net-revenue-retention.md\n… 43 more lines"
+    },
+    {
+      "t": 9.3,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 9.3,
+      "result": "---\nid: metric.trial-to-paid\ntype: metric\ntitle: Trial-to-Paid Conversion\nowner: growth\nstatus: reviewed\nupdated: 2026-08-05\nunit: percent\ngrain: weekly signup cohort\ndirection: up_is_good\nimplementation: analytics.fct_signup_funnel\ndepends_on: [entity.engagement-event, entity.customer]\ntags: [funnel, growth]\n---\n… 209 more lines"
+    },
+    {
+      "t": 14.3,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select event, count(*), count(distinct account_id), min(ts), max(ts) from raw_events.tracks group by 1\n\nselect date_trunc('month',trial_start_ts) m, count(*), count(activated_at), count(converted_at) from analytics.fct_signup_funnel group by 1 order by 1",
+      "done": 14.4,
+      "result": "---\nid: entity.customer\ntype: entity\ntitle: Customer\nowner: finance\nstatus: reviewed\nupdated: 2026-06-10\ngrain: One row per paying billing account (Stripe customer) with at least one active paid subscription.\nprimary_key: stripe_customer_id\ndepends_on: [source.stripe, source.product-events]\ntags: [core]\n---\n\n## Definition\n… 44 more lines"
+    },
+    {
+      "t": 17.6,
+      "kind": "search",
+      "label": "Search the knowledge base",
+      "done": 17.6
+    },
+    {
+      "t": 28.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with c as (select account_id, trial_start_ts, converted_at from analytics.fct_signup_funnel\n  where trial_start_ts >= '2026-10-01' and trial_start_ts < '2026-11-01'),\nr as (select c.account_id,\n  count(t.event_id) runs_any,\n  sum(case when t.ts < c.trial_start_ts + interval 14 day then 1 else 0 end) runs14,\n  count(distinct case when t.ts < c.trial_start_ts + interval 14 day then t.user_id end) users14\n  from c left join raw_events.tracks t on t.account_id=c.account_id and t.event='workflow_run'\n  group by 1)\nselect count(*) trials,\n sum(case when runs_any>0 then 1 else 0 end) ran,\n sum(case when runs14>=3 and users14>=2 then 1 else 0 end) activated,\n sum(case when converted_at < trial_start_ts + interval 30 day then 1 else 0 end) paid30,\n sum(case when runs14>=3 and users14>=2 and converted_at < trial_start_ts + interval 30 day then 1 else 0 end) act_paid,\n sum(case when not(runs14>=3 and users14>=2) and converted_at < trial_start_ts + interval 30 day then 1 else 0 end) nonact_paid,\n sum(case when runs_any>0 and users14>=2 then 1 else 0 end) ran_2users14,\n sum(case when trial_start_ts >= '2026-10-29' then 1 else 0 end) immature,\n sum(case when converted_at is not null then 1 else 0 end) paid_ever\nfrom c join r using(account_id)",
+      "done": 28.8,
+      "result": "Quoted text in this command can't be checked before it runs",
+      "error": true
+    },
+    {
+      "t": 30.8,
+      "kind": "note",
+      "text": "I'm working out the October funnel from the warehouse now."
+    },
+    {
+      "t": 34.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with c as (select account_id, trial_start_ts, converted_at from analytics.fct_signup_funnel where trial_start_ts >= '2026-10-01' and trial_start_ts < '2026-11-01'), r as (select c.account_id, count(t.event_id) runs_any, sum(case when t.ts < c.trial_start_ts + interval 14 day then 1 else 0 end) runs14, count(distinct case when t.ts < c.trial_start_ts + interval 14 day then t.user_id end) users14 from c left join raw_events.tracks t on t.account_id=c.account_id and t.event='workflow_run' group by 1) select count(*) trials, sum(case when runs_any>0 then 1 else 0 end) ran, sum(case when runs14>=3 and users14>=2 then 1 else 0 end) activated, sum(case when converted_at < trial_start_ts + interval 30 day then 1 else 0 end) paid30, sum(case when runs14>=3 and users14>=2 and converted_at < trial_start_ts + interval 30 day then 1 else 0 end) act_paid, sum(case when users14>=2 then 1 else 0 end) two_users, sum(case when trial_start_ts >= '2026-10-29' then 1 else 0 end) immature, sum(case when converted_at is not null then 1 else 0 end) paid_ever from c join r using(account_id)",
+      "done": 34.4,
+      "result": "Exit code 1\nSQL error: near \"14\": syntax error",
+      "error": true
+    },
+    {
+      "t": 37.3,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select trial_start_ts, datetime(trial_start_ts,'+14 days'), converted_at from analytics.fct_signup_funnel limit 3",
+      "done": 37.3,
+      "result": "trial_start_ts      | datetime(trial_start_ts,'+14 days') | converted_at       \n--------------------+-------------------------------------+--------------------\n2026-06-01T18:40:00 | 2026-06-15 18:40:00                 | 2026-06-13T02:14:04\n2026-06-01T12:06:00 | 2026-06-15 12:06:00                 | NULL               \n2026-06-01T20:40:00 | 2026-06-15 20:40:00                 | NULL               \n(3 rows)"
+    },
+    {
+      "t": 43.5,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with c as (select account_id, trial_start_ts, converted_at, strftime('%Y-%m-%dT%H:%M:%S',trial_start_ts,'+14 days') d14, strftime('%Y-%m-%dT%H:%M:%S',trial_start_ts,'+30 days') d30 from analytics.fct_signup_funnel where trial_start_ts >= '2026-10-01' and trial_start_ts < '2026-11-01'), r as (select c.account_id, count(t.event_id) runs_any, sum(case when t.ts < c.d14 then 1 else 0 end) runs14, count(distinct case when t.ts < c.d14 then t.user_id end) users14 from c left join raw_events.tracks t on t.account_id=c.account_id and t.event='workflow_run' group by 1) select count(*) trials, sum(runs_any>0) ran, sum(runs14>0) ran14, sum(runs14>=3 and users14>=2) activated, sum(converted_at < d30) paid30, sum(runs14>=3 and users14>=2 and converted_at < d30) act_paid, sum(runs_any>0 and not(runs14>=3 and users14>=2) and converted_at < d30) ran_notact_paid, sum(runs_any=0 and converted_at < d30) norun_paid, sum(users14>=2) two_users, sum(users14=1 and runs14>=3) solo3, sum(trial_start_ts >= '2026-10-29') immature, sum(converted_at is not null) paid_ever from c join r using(account_id)",
+      "done": 43.5,
+      "result": "trials | ran | ran14 | activated | paid30 | act_paid | ran_notact_paid | norun_paid | two_users | solo3 | immature | paid_ever\n-------+-----+-------+-----------+--------+----------+-----------------+------------+-----------+-------+----------+----------\n443    | 299 | 299   | 73        | 32     | 28       | 3               | 1          | 78        | 173   | 41       | 37       \n(1 rows)"
+    },
+    {
+      "t": 50.8,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with c as (select account_id, substr(trial_start_ts,1,7) m, trial_start_ts >= '2026-10-29' imm, converted_at, strftime('%Y-%m-%dT%H:%M:%S',trial_start_ts,'+14 days') d14, strftime('%Y-%m-%dT%H:%M:%S',trial_start_ts,'+30 days') d30 from analytics.fct_signup_funnel where trial_start_ts >= '2026-06-01' and trial_start_ts < '2026-11-01'), r as (select c.account_id, count(t.event_id) runs_any, sum(case when t.ts < c.d14 then 1 else 0 end) runs14, count(distinct case when t.ts < c.d14 then t.user_id end) users14 from c left join raw_events.tracks t on t.account_id=c.account_id and t.event='workflow_run' group by 1) select m, imm, count(*) trials, sum(runs_any>0) ran, sum(runs14>=3 and users14>=2) activated, sum(converted_at < d30) paid30, sum(runs14>=3 and users14>=2 and converted_at < d30) act_paid from c join r using(account_id) group by 1,2 order by 1,2",
+      "done": 50.9,
+      "result": "m       | imm | trials | ran | activated | paid30 | act_paid\n--------+-----+--------+-----+-----------+--------+---------\n2026-06 | 0   | 426    | 281 | 64        | 33     | 30      \n2026-07 | 0   | 465    | 279 | 52        | 22     | 18      \n2026-08 | 0   | 426    | 239 | 57        | 30     | 26      \n2026-09 | 0   | 442    | 274 | 74        | 42     | 37      \n2026-10 | 0   | 402    | 268 | 66        | 30     | 26      \n2026-10 | 1   | 41     | 31  | 7         | 2      | 2       \n(6 rows)"
+    }
+  ],
+  "answer": "The biggest loss is between running a first workflow and getting a second teammate using the product. Of the 299 October trials that ran a workflow, 226 never added a second person. That's the step to fix first.\n\n## October 2026 sign-ups: trial funnel\n\n| Step | Accounts | Share of previous step | Accounts lost |\n|---|---|---|---|\n| Trial started | **443** | — | — |\n| Ran a workflow | **299** | 67% | 144 (32%) |\n| Activated (≥3 runs by ≥2 people within 14 days) | **73** | 24% | **226 (76%)** |\n| Paid within 30 days | **32** | 44% | 41 |\n\nOverall, **7.2% of October trials paid** (32 of 443). The last three days of the month (Oct 29–31, 41 trials) haven't had their full 30 days yet. Leaving them out gives 30 of 402 paid (7.5%), with the same funnel shape.\n\n## Where we lose accounts\n\n1. **Ran a workflow → activated: 226 accounts, the largest loss by far.** Three in four accounts that try the product never get a second person running workflows. 173 of them ran 3 or more workflows alone, so the problem isn't that people stop using it. It's that one person uses it and nobody else joins.\n2. **Signed up → ran a workflow: 144 accounts.** This is the second-largest loss. It's a real problem but less urgent.\n3. **Activated → paid: 41 accounts.** It's a small number, but the rate has dropped: 39% of activated accounts in Oct 1–28 paid, against 50% in September. Worth keeping an eye on.\n\n## Fix first: getting a second teammate into the trial\n\n- Activation decides whether an account pays. Of the 32 October accounts that paid, 28 were activated. Activated accounts paid at about 38–39%; accounts that weren't activated paid at **about 1%** (4 of 370).\n- This matches the earlier analysis of solo versus team trials (`analysis.2025-12-team-activation`), which found about 50% versus about 2% in every cohort. It also matches the growth team's goal of a second teammate running a workflow.\n- Rough upside: moving the run→activated rate from 24% to 30% adds about 17 activated accounts. At the current 38% paid rate, that's about 6–7 more paying accounts a month, roughly +20% on trial-to-paid. Moving the top step (sign-up → first run) by the same amount adds far less, because solo accounts almost never pay.\n- The likely work is invites and sharing during the first 14 days. Invites aren't tracked in the product event data, so for now the second person shows up only when they run a workflow.\n\n## Definitions and caveats\n- **Definitions:** trial-to-paid is `metric.trial-to-paid` (paid within 30 days of trial start). The funnel steps and the meaning of \"activated\" are from `entity.engagement-event`. There's no certified query for this metric, so I calculated it from `analytics.fct_signup_funnel` for the trial start and paid date, plus `raw_events.tracks` for the `workflow_run` events.\n- **Don't use the `activated_at` column** in `fct_signup_funnel`. It records the first workflow run, not activation (`register.key-tables`). If you did, October would look like 299 \"activated\" accounts and the drop-off would appear to sit in the wrong step.\n- Grouping by calendar month here is my choice; the metric is officially tracked by weekly sign-up cohort.\n- 5 more October accounts paid after the 30-day window (37 have paid in total). They aren't counted above.\n- The data docs still call the trial start column `trial_started_at`; it's now `trial_start_ts`. The automated schema check has already flagged this (SCH-3eb1e7).\n\n**Confidence: medium-high.** The counts come straight from governed definitions, and the solo-versus-team gap matches the earlier analysis. The step sizes are small, though: the drop in activated → paid rests on about 30 accounts a month, so treat it as a signal to watch rather than a firm trend. The +17 accounts figure is a rough scenario, not a forecast."
+}

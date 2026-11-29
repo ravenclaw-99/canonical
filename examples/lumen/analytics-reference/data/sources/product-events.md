@@ -18,7 +18,8 @@ tags: [product, usage]
 - Anything about billing or plan (see [[source.stripe]])
 
 ## Tables
-- `raw_events.tracks`, `raw_events.identifies`
+- `raw_events.tracks`: one row per event, with `event`, `user_id`, `account_id`, `ts` (UTC), `workflow_id`, `template_id`, and `trigger`. Events include `account_created`, `workflow_created`, `workflow_run`, and `subscription_started`. Invites aren't tracked here (the auth service sends them).
+- `raw_events.identifies`
 - Modeled: `analytics.fct_user_activity_daily` (user × day, with `first_active_date` and `is_internal`) and `analytics.fct_sessions_daily` (one row per session)
 
 ## Known issues

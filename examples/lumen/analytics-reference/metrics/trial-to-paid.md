@@ -21,4 +21,4 @@ Of the accounts that start a trial in a given week, the share that become a payi
 
 ## Caveats
 - Cohorts need 30 days to mature. Never report the last four weeks as final.
-- Funnel steps (signup → activated → paid) use the definitions in [[entity.engagement-event]].
+- Funnel steps (trial started → ran a workflow → activated → paid) use the definitions in [[entity.engagement-event]]. Activation needs a second user. Don't use `fct_signup_funnel.activated_at` for the activated step: it's only the first run ([[analysis.2025-12-team-activation]]).

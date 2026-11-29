@@ -7,15 +7,16 @@
       "title": "Certified \u2014 daily ARR by customer",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-06-10",
+      "updated": "2026-10-19",
       "certified_by": "finance",
-      "certified_on": "2026-06-10",
-      "certified_sha": "41b22f8cde49",
+      "certified_on": "2026-10-19",
+      "certified_sha": "94fbd280219d",
       "warehouse_object": "analytics.fct_arr_daily",
       "depends_on": [
         "entity.subscription",
         "entity.customer",
-        "source.stripe"
+        "source.stripe",
+        "source.salesforce"
       ],
       "tags": [
         "certified",
@@ -29,10 +30,10 @@
       "title": "Certified \u2014 monthly NRR",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-06-10",
+      "updated": "2026-10-19",
       "certified_by": "finance",
-      "certified_on": "2026-06-10",
-      "certified_sha": "1b599b482a79",
+      "certified_on": "2026-10-19",
+      "certified_sha": "8495312cfb91",
       "warehouse_object": "analytics.fct_nrr_monthly",
       "depends_on": [
         "query.fct-arr-daily",
@@ -70,11 +71,12 @@
       "title": "Subscription",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-06-10",
+      "updated": "2026-10-19",
       "grain": "One row per Stripe subscription per day (daily snapshot).",
       "primary_key": "subscription_id, snapshot_date",
       "depends_on": [
         "source.stripe",
+        "source.salesforce",
         "entity.customer"
       ],
       "tags": [
@@ -89,7 +91,7 @@
       "title": "Key tables and their columns",
       "owner": "data",
       "status": "reviewed",
-      "updated": "2026-10-01",
+      "updated": "2026-10-19",
       "system": "Snowflake",
       "depends_on": [
         "source.stripe",
@@ -117,12 +119,28 @@
       "path": "analytics-reference/data/sources/product-events.md"
     },
     {
+      "id": "source.salesforce",
+      "type": "source",
+      "title": "Salesforce (CRM)",
+      "owner": "revops",
+      "status": "reviewed",
+      "updated": "2026-10-19",
+      "system": "Salesforce",
+      "sync": "Fivetran, every 6 hours, into raw_salesforce.*",
+      "tags": [
+        "crm",
+        "bookings",
+        "revenue"
+      ],
+      "path": "analytics-reference/data/sources/salesforce.md"
+    },
+    {
       "id": "source.stripe",
       "type": "source",
       "title": "Stripe (billing)",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-10-02",
+      "updated": "2026-10-19",
       "system": "Stripe",
       "sync": "Fivetran, every 6 hours, into raw_stripe.*",
       "tags": [
@@ -177,7 +195,7 @@
       "title": "Vendor register",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-11-01",
+      "updated": "2026-10-12",
       "system": "NetSuite (AP) + this register",
       "tags": [
         "finance",
@@ -246,6 +264,27 @@
         "horizontal"
       ],
       "path": "analytics-reference/frameworks/mix-shift.md"
+    },
+    {
+      "id": "analysis.2025-12-team-activation",
+      "type": "analysis",
+      "title": "Which trials pay? Solo vs. team accounts",
+      "owner": "product",
+      "status": "reviewed",
+      "updated": "2025-12-16",
+      "question": "About 60% of trials run a workflow, but only about 7% pay. What separates the trials that pay from the ones that don't?",
+      "confidence": "high",
+      "depends_on": [
+        "entity.engagement-event",
+        "metric.trial-to-paid",
+        "source.product-events"
+      ],
+      "tags": [
+        "funnel",
+        "activation",
+        "product"
+      ],
+      "path": "analytics-reference/history/analyses/2025-12-team-activation.md"
     },
     {
       "id": "analysis.2026-07-usage-alerts-review",
@@ -334,7 +373,7 @@
       "title": "Annual Recurring Revenue (ARR)",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-06-10",
+      "updated": "2026-10-19",
       "unit": "usd",
       "grain": "daily snapshot, company",
       "direction": "up_is_good",
@@ -342,7 +381,8 @@
       "depends_on": [
         "query.fct-arr-daily",
         "entity.subscription",
-        "entity.customer"
+        "entity.customer",
+        "source.salesforce"
       ],
       "tags": [
         "revenue",
@@ -457,7 +497,7 @@
       "title": "Net Revenue Retention (NRR)",
       "owner": "finance",
       "status": "reviewed",
-      "updated": "2026-06-10",
+      "updated": "2026-10-19",
       "unit": "percent",
       "grain": "trailing 12 months, company",
       "direction": "up_is_good",
@@ -628,7 +668,7 @@
       "title": "Planning tool connection (Pigment)",
       "owner": "finance",
       "status": "draft",
-      "updated": "2026-11-01",
+      "updated": "2026-11-20",
       "system": "Pigment via MCP",
       "tags": [
         "tooling",
@@ -740,12 +780,22 @@
     },
     {
       "from": "query.fct-arr-daily",
+      "to": "source.salesforce",
+      "kind": "depends_on"
+    },
+    {
+      "from": "query.fct-arr-daily",
       "to": "entity.customer",
       "kind": "link"
     },
     {
       "from": "query.fct-arr-daily",
       "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "query.fct-arr-daily",
+      "to": "source.salesforce",
       "kind": "link"
     },
     {
@@ -784,6 +834,11 @@
       "kind": "link"
     },
     {
+      "from": "query.fct-nrr-monthly",
+      "to": "source.salesforce",
+      "kind": "link"
+    },
+    {
       "from": "entity.customer",
       "to": "source.stripe",
       "kind": "depends_on"
@@ -815,12 +870,27 @@
     },
     {
       "from": "entity.subscription",
+      "to": "source.salesforce",
+      "kind": "depends_on"
+    },
+    {
+      "from": "entity.subscription",
       "to": "entity.customer",
       "kind": "depends_on"
     },
     {
       "from": "entity.subscription",
       "to": "entity.customer",
+      "kind": "link"
+    },
+    {
+      "from": "entity.subscription",
+      "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "entity.subscription",
+      "to": "source.salesforce",
       "kind": "link"
     },
     {
@@ -837,6 +907,11 @@
       "from": "register.key-tables",
       "to": "source.product-events",
       "kind": "depends_on"
+    },
+    {
+      "from": "register.key-tables",
+      "to": "analysis.2025-12-team-activation",
+      "kind": "link"
     },
     {
       "from": "register.key-tables",
@@ -870,6 +945,31 @@
     },
     {
       "from": "source.product-events",
+      "to": "source.stripe",
+      "kind": "link"
+    },
+    {
+      "from": "source.salesforce",
+      "to": "entity.customer",
+      "kind": "link"
+    },
+    {
+      "from": "source.salesforce",
+      "to": "metric.arr",
+      "kind": "link"
+    },
+    {
+      "from": "source.salesforce",
+      "to": "metric.net-revenue-retention",
+      "kind": "link"
+    },
+    {
+      "from": "source.salesforce",
+      "to": "query.fct-arr-daily",
+      "kind": "link"
+    },
+    {
+      "from": "source.salesforce",
       "to": "source.stripe",
       "kind": "link"
     },
@@ -1059,6 +1159,31 @@
       "kind": "link"
     },
     {
+      "from": "analysis.2025-12-team-activation",
+      "to": "entity.engagement-event",
+      "kind": "depends_on"
+    },
+    {
+      "from": "analysis.2025-12-team-activation",
+      "to": "metric.trial-to-paid",
+      "kind": "depends_on"
+    },
+    {
+      "from": "analysis.2025-12-team-activation",
+      "to": "source.product-events",
+      "kind": "depends_on"
+    },
+    {
+      "from": "analysis.2025-12-team-activation",
+      "to": "entity.engagement-event",
+      "kind": "link"
+    },
+    {
+      "from": "analysis.2025-12-team-activation",
+      "to": "register.key-tables",
+      "kind": "link"
+    },
+    {
       "from": "analysis.2026-07-usage-alerts-review",
       "to": "metric.logo-churn-rate",
       "kind": "depends_on"
@@ -1200,12 +1325,22 @@
     },
     {
       "from": "metric.arr",
+      "to": "source.salesforce",
+      "kind": "depends_on"
+    },
+    {
+      "from": "metric.arr",
       "to": "entity.subscription",
       "kind": "link"
     },
     {
       "from": "metric.arr",
       "to": "query.fct-arr-daily",
+      "kind": "link"
+    },
+    {
+      "from": "metric.arr",
+      "to": "source.salesforce",
       "kind": "link"
     },
     {
@@ -1315,7 +1450,17 @@
     },
     {
       "from": "metric.net-revenue-retention",
+      "to": "query.fct-arr-daily",
+      "kind": "link"
+    },
+    {
+      "from": "metric.net-revenue-retention",
       "to": "query.fct-nrr-monthly",
+      "kind": "link"
+    },
+    {
+      "from": "metric.net-revenue-retention",
+      "to": "source.salesforce",
       "kind": "link"
     },
     {
@@ -1352,6 +1497,11 @@
       "from": "metric.trial-to-paid",
       "to": "entity.customer",
       "kind": "depends_on"
+    },
+    {
+      "from": "metric.trial-to-paid",
+      "to": "analysis.2025-12-team-activation",
+      "kind": "link"
     },
     {
       "from": "metric.trial-to-paid",
@@ -1495,6 +1645,11 @@
     },
     {
       "from": "entity.engagement-event",
+      "to": "analysis.2025-12-team-activation",
+      "kind": "link"
+    },
+    {
+      "from": "entity.engagement-event",
       "to": "entity.subscription",
       "kind": "link"
     },
@@ -1520,6 +1675,11 @@
     },
     {
       "from": "entity.engagement-event",
+      "to": "register.key-tables",
+      "kind": "link"
+    },
+    {
+      "from": "entity.engagement-event",
       "to": "source.product-events",
       "kind": "link"
     },
@@ -1531,6 +1691,11 @@
     {
       "from": "tooling.airflow",
       "to": "tooling.warehouse-mcp",
+      "kind": "link"
+    },
+    {
+      "from": "tooling.planning-mcp",
+      "to": "metric.arr",
       "kind": "link"
     },
     {

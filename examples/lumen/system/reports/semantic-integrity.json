@@ -5,7 +5,7 @@
   "counts": {
     "high": 1,
     "medium": 0,
-    "low": 5
+    "low": 3
   },
   "findings": [
     {
@@ -20,23 +20,6 @@
       "recommended_action": "refine",
       "confidence": "high",
       "id": "SEM-182724",
-      "basis": "default",
-      "status": "open",
-      "origin": "code",
-      "details": {}
-    },
-    {
-      "severity": "low",
-      "kind": "unlinked_mention",
-      "where": "analytics-reference/data/entities/subscription.md",
-      "message": "Uses 'ARR' but never links its canonical definition",
-      "proposed_fix": "Link [[metric.arr]] at the first mention.",
-      "evidence": [
-        "\u201c- Paused subscriptions count as **inactive** for ARR but are not churned until they're cancelled.\u201d"
-      ],
-      "recommended_action": "accept",
-      "confidence": "high",
-      "id": "SEM-5500e8",
       "basis": "default",
       "status": "open",
       "origin": "code",
@@ -92,23 +75,6 @@
       "status": "open",
       "origin": "code",
       "details": {}
-    },
-    {
-      "severity": "low",
-      "kind": "unlinked_mention",
-      "where": "execution/tooling/planning-mcp.md",
-      "message": "Uses 'ARR' but never links its canonical definition",
-      "proposed_fix": "Link [[metric.arr]] at the first mention.",
-      "evidence": [
-        "\u201c- The planning model's \"ARR\" line is defined as contracted MRR \u00d7 12, including one-time implementation fees.\u201d"
-      ],
-      "recommended_action": "accept",
-      "confidence": "high",
-      "id": "SEM-854cd3",
-      "basis": "default",
-      "status": "open",
-      "origin": "code",
-      "details": {}
     }
   ],
   "suppressed": [],
@@ -119,6 +85,7 @@
       "analytics-reference/data/certified-queries/fct-nrr-monthly.md",
       "analytics-reference/data/entities/subscription.md",
       "analytics-reference/data/key-tables.md",
+      "analytics-reference/data/sources/salesforce.md",
       "analytics-reference/data/sources/stripe.md",
       "analytics-reference/frameworks/cohort-methods.md",
       "analytics-reference/frameworks/growth-accounting.md",
@@ -159,7 +126,8 @@
       "analytics-reference/product/engagement-mapping.md"
     ],
     "trial-to-paid": [
-      "metric.trial-to-paid"
+      "metric.trial-to-paid",
+      "analytics-reference/history/analyses/2025-12-team-activation.md"
     ],
     "LMDI": [
       "framework.lmdi",

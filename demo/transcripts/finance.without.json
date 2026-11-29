@@ -1,0 +1,147 @@
+{
+  "question_id": "finance",
+  "side": "without",
+  "asker": "The CFO",
+  "question": "Two things for the board deck. First, did we beat plan on ARR at the end of October 2026? Use the latest forecast version. Second, what was our NRR for October 2026, and what drove the change from September?",
+  "recorded_on": "2026-11-28",
+  "knowledge_base": false,
+  "model": "claude-opus-5-5",
+  "duration_s": 87.1,
+  "turns": 15,
+  "cost_usd": 0.37,
+  "is_error": false,
+  "answer_key": {
+    "certified_arr_oct": 7917005,
+    "table_arr_oct": 8133005,
+    "plan_arr_line": 8285600.0,
+    "plan_impl_fees": 34800.0,
+    "plan_like_for_like": 7868000.0,
+    "vs_plan_like_for_like": 49005,
+    "vs_plan_raw_table": -152595,
+    "certified_nrr_oct": 1.0252,
+    "certified_nrr_sep": 1.0267,
+    "warehouse_nrr_oct": 1.0585
+  },
+  "steps": [
+    {
+      "t": 3.2,
+      "kind": "list",
+      "label": "List warehouse tables",
+      "done": 3.3,
+      "result": "total 16\ndrwx------@   3 analyst  staff    96 Nov 28 15:45 .\ndrwx------@ 197 analyst  staff  6304 Nov 28 15:45 ..\n-rw-r--r--@   1 analyst  staff  5345 Nov 28 15:45 query.py\nanalytics.fct_arr_daily  (1,030,956 rows)\n    snapshot_date, stripe_customer_id, arr_usd, plan_tier\nanalytics.fct_nrr_monthly_v2  (13 rows)\n    month, nrr\nanalytics.fct_signup_funnel  (2,576 rows)\n    account_id, trial_start_ts, activated_at, converted_at\nanalytics.stg_stripe__subscriptions_daily  (1,035,199 rows)\n    snapshot_date, subscription_id, stripe_customer_id, status, is_paid_plan, unit_amount_net, quantity, billing_interval, plan_tier\nraw_stripe.customers  (2,025 rows)\n    id, name, created, email_domain, salesforce_account_id, livemode\n… 14 more lines"
+    },
+    {
+      "t": 6.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select version_id, version_name, scenario, min(month), max(month), count(*), max(exported_at), listagg(distinct line, ',') from raw_pigment.plan_lines group by 1,2,3 order by 7",
+      "done": 6.1,
+      "result": "Exit code 1\n#!/usr/bin/env python3\n\"\"\"Read-only SQL against Lumen's demo warehouse (built by build.py).\n\n    python3 query.py \"select * from analytics.fct_nrr_monthly_v2 order by month desc limit 3\"\n    python3 query.py --tables          list every table with its columns and row count\n\nSchemas work as in Snowflake (`analytics.fct_arr_daily`, `raw_stripe.invoices`, ...). A few Snowflake\nfunctions are emulated so certified SQL runs as written: last_day(d), dateadd(part, n, d),\ndatediff(part, a, b) and date_trunc(part, d). Results print as an aligned table, at most 200 rows.\n\"\"\"\nfrom __future__ import annotations\n\nimport datetime as dt\n… 68 more lines",
+      "error": true
+    },
+    {
+      "t": 8.1,
+      "kind": "note",
+      "text": "SQLite underneath."
+    },
+    {
+      "t": 9.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select version_id, version_name, scenario, min(month), max(month), count(*), max(exported_at), group_concat(distinct line) from raw_pigment.plan_lines group by 1,2,3 order by 7\n\nselect * from raw_pigment.plan_lines where month like '2026-10%' order by exported_at",
+      "done": 9.1,
+      "result": "version_id | version_name | scenario | min(month) | max(month) | count(*) | max(exported_at)     | group_concat(distinct line)                                  \n-----------+--------------+----------+------------+------------+----------+----------------------+--------------------------------------------------------------\nver_7c3d1e | Budget FY26  | Base     | 2026-01-01 | 2026-12-01 | 72       | 2026-11-27T05:00:00Z | ARR,Implementation fees,New ARR,Expansion ARR,Churned ARR,Cus\nver_8f21a0 | Board        | Base     | 2026-01-01 | 2026-12-01 | 72       | 2026-11-27T05:00:00Z | ARR,Implementation fees,New ARR,Expansion ARR,Churned ARR,Cus\nver_9a07c4 | Latest       | Base     | 2026-01-01 | 2026-12-01 | 72       | 2026-11-27T05:00:00Z | ARR,Implementation fees,New ARR,Expansion ARR,Churned ARR,Cus\n(3 rows)\nversion_id | version_name | scenario | month      | line                | amount_usd   | exported_at         \n-----------+--------------+----------+------------+---------------------+--------------+---------------------\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | ARR                 | 8,175,000.00 | 2026-11-27T05:00:00Z\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | Implementation fees | 32,500.00    | 2026-11-27T05:00:00Z\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | New ARR             | 241,300.00   | 2026-11-27T05:00:00Z\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | Expansion ARR       | 93,400.00    | 2026-11-27T05:00:00Z\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | Churned ARR         | -147,900.00  | 2026-11-27T05:00:00Z\nver_7c3d1e | Budget FY26  | Base     | 2026-10-01 | Customers           | 1,494.00     | 2026-11-27T05:00:00Z\n… 13 more lines"
+    },
+    {
+      "t": 12.8,
+      "kind": "read",
+      "label": "query.py",
+      "done": 12.8,
+      "error": true
+    },
+    {
+      "t": 15.4,
+      "kind": "read",
+      "label": "query.py",
+      "done": 15.4
+    },
+    {
+      "t": 18.9,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select snapshot_date, count(*), count(distinct stripe_customer_id), sum(arr_usd) from analytics.fct_arr_daily where snapshot_date in ('2026-08-31','2026-09-30','2026-10-31','2026-11-01','2026-11-27') group by 1\n\nselect max(snapshot_date), min(snapshot_date) from analytics.fct_arr_daily\n\nselect * from analytics.fct_nrr_monthly_v2 order by month",
+      "done": 19.0,
+      "result": "snapshot_date | count(*) | count(distinct stripe_customer_id) | sum(arr_usd)\n--------------+----------+------------------------------------+-------------\n2026-08-31    | 1425     | 1425                               | 7,669,015.00\n2026-09-30    | 1446     | 1446                               | 7,838,900.00\n2026-10-31    | 1455     | 1455                               | 8,133,005.00\n2026-11-01    | 1456     | 1456                               | 8,192,565.00\n2026-11-27    | 1464     | 1464                               | 8,219,925.00\n(5 rows)\nmax(snapshot_date) | min(snapshot_date)\n-------------------+-------------------\n2026-11-27         | 2024-10-01        \n(1 rows)\nmonth      | nrr   \n-----------+-------\n… 14 more lines"
+    },
+    {
+      "t": 25.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with b as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date=dateadd(month,-12,'2026-10-31')), e as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date='2026-10-31') select sum(b.a), sum(coalesce(e.a,0)), sum(coalesce(e.a,0))/sum(b.a) from b left join e using(c)\n\nwith b as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date=dateadd(month,-12,'2026-09-30')), e as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date='2026-09-30') select sum(b.a), sum(coalesce(e.a,0)), sum(coalesce(e.a,0))/sum(b.a) from b left join e using(c)",
+      "done": 25.3,
+      "result": "sum(b.a)     | sum(coalesce(e.a,0)) | sum(coalesce(e.a,0))/sum(b.a)\n-------------+----------------------+------------------------------\n6,486,160.00 | 6,865,810.00         | 1.05853                      \n(1 rows)\nsum(b.a)     | sum(coalesce(e.a,0)) | sum(coalesce(e.a,0))/sum(b.a)\n-------------+----------------------+------------------------------\n6,415,520.00 | 6,587,110.00         | 1.02675                      \n(1 rows)"
+    },
+    {
+      "t": 30.2,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with s as (select stripe_customer_id c, arr_usd a, plan_tier t from analytics.fct_arr_daily where snapshot_date='2026-09-30'), o as (select stripe_customer_id c, arr_usd a, plan_tier t from analytics.fct_arr_daily where snapshot_date='2026-10-31') select coalesce(s.c,o.c) c, s.a, o.a, coalesce(o.a,0)-coalesce(s.a,0) d, s.t, o.t, cu.name, cu.created, cu.livemode from s full outer join o on s.c=o.c left join raw_stripe.customers cu on cu.id=coalesce(s.c,o.c) where coalesce(o.a,0)<>coalesce(s.a,0) order by abs(d) desc limit 30",
+      "done": 30.3,
+      "result": "c                  | a          | a          | d          | t        | t        | name                        | created    | livemode\n-------------------+------------+------------+------------+----------+----------+-----------------------------+------------+---------\ncus_DhU4XgaOzyx7J3 | 128,000.00 | 344,000.00 | 216,000.00 | business | business | Acme Logistics              | 2023-03-15 | 1       \ncus_9IhetLGnvAdyVY | NULL       | 9,900.00   | 9,900.00   | NULL     | pro      | Highlandport Retail         | 2026-10-08 | 1       \ncus_9uLSkHOmxc3HEZ | NULL       | 9,600.00   | 9,600.00   | NULL     | business | Lakebrook Dental            | 2026-10-16 | 1       \ncus_Aw0ClsVLzWMoOc | 9,405.00   | NULL       | -9,405.00  | pro      | NULL     | Mapleline Manufacturing     | 2022-08-12 | 1       \ncus_raZLsv15IIZ6ob | 7,425.00   | NULL       | -7,425.00  | pro      | NULL     | Bluemark Labs               | 2021-03-28 | 1       \ncus_5wPCFcvyyg5xjP | 6,435.00   | NULL       | -6,435.00  | pro      | NULL     | Northline Builders          | 2025-04-12 | 1       \ncus_FsAPpdz6Si1gZm | 6,435.00   | NULL       | -6,435.00  | pro      | NULL     | Embercrest Outfitters       | 2021-02-02 | 1       \ncus_CIVwQack8iIjUQ | NULL       | 6,000.00   | 6,000.00   | NULL     | business | Maplecrest Pharmacy         | 2026-10-23 | 1       \ncus_wvPe3Mllp2Ov3o | 5,940.00   | NULL       | -5,940.00  | pro      | NULL     | Goldenstone Outfitters      | 2021-08-13 | 1       \ncus_CfdsklQ7D0pNX0 | NULL       | 5,940.00   | 5,940.00   | NULL     | pro      | Coppergate Pharmacy         | 2026-10-06 | 1       \ncus_2gWozpOO8i2Crx | NULL       | 5,600.00   | 5,600.00   | NULL     | business | Coastalstead Logistics      | 2026-10-17 | 1       \ncus_Jw8iuuFqOYO0gZ | 5,445.00   | NULL       | -5,445.00  | pro      | NULL     | Meridianmere Learning       | 2022-11-08 | 1       \n… 19 more lines"
+    },
+    {
+      "t": 33.1,
+      "kind": "note",
+      "text": "Quick status: I've reproduced both NRR figures. October's jump traces mostly to one account, Acme Logistics, whose ARR went up $216K. Now I'm checking whether that increase is real."
+    },
+    {
+      "t": 36.6,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select snapshot_date, arr_usd, plan_tier from analytics.fct_arr_daily where stripe_customer_id='cus_DhU4XgaOzyx7J3' and (snapshot_date like '%-01' or snapshot_date >= '2026-09-25') and snapshot_date>='2026-06-01' order by 1\n\nselect * from analytics.stg_stripe__subscriptions_daily where stripe_customer_id='cus_DhU4XgaOzyx7J3' and snapshot_date in ('2026-09-30','2026-10-31','2026-11-27')\n\nselect s.*, i.* from raw_stripe.subscriptions s join raw_stripe.subscription_items i on i.subscription=s.id where s.customer='cus_DhU4XgaOzyx7J3'\n\nselect * from raw_stripe.discounts where subscription in (select id from raw_stripe.subscriptions where customer='cus_DhU4XgaOzyx7J3')\n\nselect o.* from raw_salesforce.opportunities o join raw_salesforce.accounts a on a.id=o.account_id where a.stripe_customer_id__c='cus_DhU4XgaOzyx7J3' order by close_date",
+      "done": 36.8,
+      "result": "snapshot_date | arr_usd    | plan_tier\n--------------+------------+----------\n2026-06-01    | 128,000.00 | business \n2026-07-01    | 128,000.00 | business \n2026-08-01    | 128,000.00 | business \n2026-09-01    | 128,000.00 | business \n2026-09-25    | 128,000.00 | business \n2026-09-26    | 128,000.00 | business \n2026-09-27    | 128,000.00 | business \n2026-09-28    | 128,000.00 | business \n2026-09-29    | 128,000.00 | business \n2026-09-30    | 128,000.00 | business \n2026-10-01    | 128,000.00 | business \n2026-10-02    | 128,000.00 | business \n… 83 more lines"
+    },
+    {
+      "t": 42.5,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select * from raw_stripe.invoices where customer='cus_DhU4XgaOzyx7J3' and created>='2026-01-01' order by created\n\nselect contract_type__c, count(*), sum(amount) from raw_salesforce.opportunities group by 1\n\nselect special_terms__c, count(*) from raw_salesforce.opportunities where special_terms__c is not null group by 1 order by 2 desc limit 40\n\nselect coupon_id, percent_off, duration, duration_in_months, count(*), min(start_date), max(start_date) from raw_stripe.discounts group by 1,2,3,4",
+      "done": 42.7,
+      "result": "id                | customer           | subscription       | created    | period_start | period_end | amount_due | amount_paid | status | line_type   \n------------------+--------------------+--------------------+------------+--------------+------------+------------+-------------+--------+-------------\nin_Me2S8gjLPnapVz | cus_DhU4XgaOzyx7J3 | sub_SdoVwgP4FmErxT | 2026-03-15 | 2026-03-15   | 2027-03-15 | 12800000   | 12800000    | paid   | subscription\nin_CqtAkaWSX9iUh3 | cus_DhU4XgaOzyx7J3 | sub_RDeagiwM0qkDsz | 2026-10-15 | 2026-10-15   | 2026-11-15 | 0          | 0           | paid   | subscription\nin_duZfa7D8AlvjC8 | cus_DhU4XgaOzyx7J3 | sub_RDeagiwM0qkDsz | 2026-11-15 | 2026-11-15   | 2026-12-15 | 0          | 0           | paid   | subscription\n(3 rows)\ncontract_type__c | count(*) | sum(amount) \n-----------------+----------+-------------\nLaunch Program   | 1        | 216,000.00  \nStandard Annual  | 2075     | 9,522,000.00\n(2 rows)\nspecial_terms__c                                                                       | count(*)\n---------------------------------------------------------------------------------------+---------\nCo-termed with renewal.                                                                | 491     \n… 26 more lines"
+    },
+    {
+      "t": 49.4,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select d.coupon_id, s.subscription_id, s.unit_amount_net, i.unit_amount, s.quantity, s.billing_interval, f.arr_usd from raw_stripe.discounts d join analytics.stg_stripe__subscriptions_daily s on s.subscription_id=d.subscription and s.snapshot_date='2026-10-31' join raw_stripe.subscription_items i on i.subscription=d.subscription join analytics.fct_arr_daily f on f.stripe_customer_id=s.stripe_customer_id and f.snapshot_date=s.snapshot_date where d.start_date<='2026-10-31' and (d.end_date is null or d.end_date>'2026-10-31') group by d.coupon_id limit 10\n\nselect stripe_customer_id, count(*) from analytics.stg_stripe__subscriptions_daily where snapshot_date='2026-10-31' group by 1 having count(*)>1 limit 5\n\nselect status, is_paid_plan, count(*) from analytics.stg_stripe__subscriptions_daily where snapshot_date='2026-10-31' group by 1,2\n\nselect livemode, count(*) from raw_stripe.customers group by 1",
+      "done": 49.6,
+      "result": "coupon_id  | subscription_id    | unit_amount_net | unit_amount | quantity | billing_interval | arr_usd   \n-----------+--------------------+-----------------+-------------+----------+------------------+-----------\nANNUAL10   | sub_pZhIDeAg3jDc6M | 40000           | 40000       | 6        | year             | 2,400.00  \nLAUNCH100  | sub_RDeagiwM0qkDsz | 5625            | 5625        | 320      | month            | 344,000.00\nPROMO20_3M | sub_pQ5anY5Tbg5YZ4 | 4125            | 4125        | 6        | month            | 2,970.00  \n(3 rows)\nstripe_customer_id | count(*)\n-------------------+---------\ncus_DhU4XgaOzyx7J3 | 2       \n(1 rows)\nstatus | is_paid_plan | count(*)\n-------+--------------+---------\nactive | 1            | 1458    \npaused | 1            | 2       \n… 6 more lines"
+    },
+    {
+      "t": 57.3,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select c.id, c.name, c.livemode, f.arr_usd from raw_stripe.customers c left join analytics.fct_arr_daily f on f.stripe_customer_id=c.id and f.snapshot_date='2026-10-31' where c.livemode=0\n\nselect s.stripe_customer_id, s.status, f.arr_usd from analytics.stg_stripe__subscriptions_daily s left join analytics.fct_arr_daily f on f.stripe_customer_id=s.stripe_customer_id and f.snapshot_date=s.snapshot_date where s.snapshot_date='2026-10-31' and s.status='paused'\n\nselect d.coupon_id, count(*), sum(s.unit_amount_net*s.quantity/100.0*(case s.billing_interval when 'month' then 12 else 1 end)*d.percent_off/100.0) disc_arr from raw_stripe.discounts d join analytics.stg_stripe__subscriptions_daily s on s.subscription_id=d.subscription and s.snapshot_date='2026-10-31' where d.start_date<='2026-10-31' and (d.end_date is null or d.end_date>'2026-10-31') group by 1\n\nselect count(*), sum(arr_usd) from analytics.fct_arr_daily where snapshot_date='2026-10-31' and stripe_customer_id not in (select id from raw_stripe.customers)",
+      "done": 57.4,
+      "result": "id               | name                        | livemode | arr_usd\n-----------------+-----------------------------+----------+--------\ncus_TEST4kQ2nV8p | Test Account (do not use)   | 0        | NULL   \ncus_TESTm81ZqLw3 | Test Account 2 (do not use) | 0        | NULL   \n(2 rows)\nstripe_customer_id | status | arr_usd\n-------------------+--------+--------\ncus_No9uW8oVMDn7KT | paused | NULL   \ncus_wvPe3Mllp2Ov3o | paused | NULL   \n(2 rows)\ncoupon_id  | count(*) | disc_arr  \n-----------+----------+-----------\nANNUAL10   | 124      | 78,600.00 \nLAUNCH100  | 1        | 216,000.00\n… 6 more lines"
+    },
+    {
+      "t": 61.7,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "select d.coupon_id, i.subscription, si.unit_amount*si.quantity gross, i.amount_due, i.period_start from raw_stripe.discounts d join raw_stripe.invoices i on i.subscription=d.subscription join raw_stripe.subscription_items si on si.subscription=d.subscription where d.coupon_id in ('ANNUAL10','PROMO20_3M') and i.created>='2026-09-01' order by i.created desc limit 8",
+      "done": 61.8,
+      "result": "coupon_id | subscription       | gross  | amount_due | period_start\n----------+--------------------+--------+------------+-------------\nANNUAL10  | sub_HjmUTCsdXUj7Im | 240000 | 240000     | 2026-11-25  \nANNUAL10  | sub_ZzQvyUvPesM1LE | 400000 | 400000     | 2026-11-24  \nANNUAL10  | sub_ZqO4UK5kjjHwJn | 280000 | 250000     | 2026-11-22  \nANNUAL10  | sub_ZqO4UK5kjjHwJn | 280000 | 280000     | 2026-11-22  \nANNUAL10  | sub_TJXjfxp1Kxsmrf | 760000 | 760000     | 2026-11-21  \nANNUAL10  | sub_HQGetaw6pUUhw0 | 720000 | 720000     | 2026-11-20  \nANNUAL10  | sub_HZzSDMuKoYdYXp | 240000 | 240000     | 2026-11-16  \nANNUAL10  | sub_HZzSDMuKoYdYXp | 240000 | 250000     | 2026-11-16  \n(8 rows)"
+    },
+    {
+      "t": 71.0,
+      "kind": "sql",
+      "label": "Query the warehouse",
+      "detail": "with s as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date='2026-09-30'), o as (select stripe_customer_id c, arr_usd a from analytics.fct_arr_daily where snapshot_date='2026-10-31'), j as (select coalesce(s.a,0) sa, coalesce(o.a,0) oa from s full outer join o on s.c=o.c) select sum(case when sa=0 then oa end) new, sum(case when sa>0 and oa>sa then oa-sa end) exp, sum(case when sa>0 and oa>0 and oa<sa then oa-sa end) contr, sum(case when oa=0 then -sa end) churn from j\n\nselect 6649810.0/6486160",
+      "done": 71.1,
+      "result": "new        | exp        | contr      | churn     \n-----------+------------+------------+-----------\n103,270.00 | 281,175.00 | -16,640.00 | -73,700.00\n(1 rows)\n6649810.0/6486160\n-----------------\n1.02523          \n(1 rows)"
+    }
+  ],
+  "answer": "**1. ARR vs. plan, end of October 2026: we missed plan.**\n\n- **Actual ARR on Oct 31: $8,133,005.** Plan in the \"Latest\" forecast version was **$8,285,600**, so we were **$152.6K (1.8%) below plan**. We also came in below the Board version ($8,251,500) and Budget FY26 ($8,175,000).\n- **Even that $8.13M flatters October.** It includes **$216K of ARR from Acme Logistics** that isn't paying yet (explained below). Without it, ARR is **$7,917,005**, which is **$368.6K (4.4%) below plan**.\n- **New-customer ARR was the main shortfall.** Ignoring Acme, net new ARR was about $78K against plan's $189K. New ARR was $103K against a plan of $244K. Expansion was $65K against $94K. Churn and downgrades were better than plan at about $90K against $150K.\n\n**2. NRR for October 2026: 105.9%, up from 102.7% in September. Nearly all of the rise is one deal.**\n\n- I reproduced both figures from the reported NRR table. NRR here is: ARR today from customers we had 12 months ago, divided by their ARR back then.\n- **What drove the change:** On Oct 15, Acme Logistics (an existing customer, previously $128K ARR) added the Automations add-on for 320 seats. That took their ARR to $344K. The $216K increase accounts for about **3.3 of the 3.2-point rise**.\n- **Without that deal, October NRR is 102.5%,** slightly *down* from September's 102.7%. Day-to-day retention and expansion were flat to a bit softer.\n\n**Why the Acme $216K needs a caveat before it goes in a board deck:**\n- It's the **only \"Launch Program\" contract** in Salesforce. Every other deal uses the standard annual contract. Its terms point to \"Order Form LP-0007, section 4\", which isn't in the warehouse, so I can't tell whether it's a firm commitment or something they can cancel.\n- In Stripe it carries a **100%-off discount for 3 months** (Oct 15, 2026 to Jan 15, 2027). Both invoices so far, for October and November, were **$0**.\n- Our ARR calculation counts it at full list price because it ignores this discount.\n\n**Suggested board language:** \"October ARR was $8.13M, 1.8% below forecast. Reported NRR rose to 105.9%, driven by a single launch-program expansion at Acme Logistics that doesn't start billing until January 2027. Excluding it, NRR was 102.5%, roughly flat with September, and ARR was 4.4% below forecast.\"\n\n**Before this goes out:**\n- Finance or Legal should read section 4 of LP-0007 to decide whether the $216K counts as committed ARR now or only once billing starts.\n- \"Latest forecast version\" is my reading of the Pigment version literally named \"Latest\". All three versions were exported at the same time, so the timestamps don't tell you which is newest.\n- The ARR calculation also doesn't subtract the other active discounts: about $79K from a permanent 10%-off annual coupon and about $8K from a 20%-off 3-month promo. That should be checked separately. If those discounts are real, actual ARR is overstated in every month, but it doesn't change the direction of either answer."
+}

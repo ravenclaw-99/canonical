@@ -16,15 +16,17 @@ _Run 2026-11-28 · 3 high · 1 medium · 1 low._
   - Same thread, data lead: "Pilots are flagged is_design_partner in Salesforce only, not in Stripe. We'd need the join."
   - [[query.fct-nrr-monthly]] builds the cohort from every customer with ARR > 0, so pilots on $0 invoices drop out already; pilots on discounted paid plans don't.
 
-### 2. `ENR-f29c54` [high] lumen/data-pipelines#412 rebuilt NRR as analytics.fct_nrr_monthly_v2 and dropped the old table, but the certified query and the NRR metric still point at analytics.fct_nrr_monthly.
+### 2. `ENR-f29c54` [high] lumen/data-pipelines#412 rebuilt NRR as analytics.fct_nrr_monthly_v2 and dropped the old table, but the certified query and the NRR metric still point at analytics.fct_nrr_monthly. The rebuild also uses the June ARR logic, so it counts Launch Program free months.
 
 - **Where:** `analytics-reference/data/certified-queries/fct-nrr-monthly.md#v2-rebuild`
 - **Kind:** `pipeline_change`
 - **Found by:** the agent pass
-- **Proposed fix:** Finance re-certifies the NRR query against fct_nrr_monthly_v2, using the same ±0.3-point board-pack test, then the metric's implementation moves to the new table. Same root cause as SCH-902bfe; resolve the two together.
+- **Proposed fix:** Don't re-certify v2 as it stands. Data rebuilds it on the 2026-10-19 SQL of query.fct-arr-daily (with lumen/data-pipelines#418), then finance re-certifies it with the same ±0.3-point board-pack test, and the metric's implementation moves to the new table. Until then, report NRR by running query.fct-nrr-monthly. Same root cause as SCH-902bfe; resolve the two together.
 - **Recommended action:** **refine** (high confidence)
 - **Evidence:**
-  - https://github.com/lumen/data-pipelines/pull/412, merged 2026-11-17: "Rebuild NRR on stg_stripe__subscriptions_daily. fct_nrr_monthly is dropped after 2026-11-20."
+  - https://github.com/lumen/data-pipelines/pull/412, merged 2026-11-17: "Rebuild NRR directly on stg_stripe__subscriptions_daily. fct_nrr_monthly is dropped after 2026-11-20."
+  - The PR's SQL: `where status = 'active' and is_paid_plan`, with no join to `raw_stripe.discounts`. [[query.fct-arr-daily]], re-certified 2026-10-19, leaves out subscriptions under a 100%-off coupon.
+  - [[source.salesforce]]: Acme Logistics' Launch Program add-on ($216K a year) has been on a 100%-off coupon since 2026-10-15, so v2's October NRR includes it.
   - analytics-reference/metrics/net-revenue-retention.md: "implementation: analytics.fct_nrr_monthly"
 
 ### 3. `ENR-572a35` [high] Scheduled workflows now fire workflow_run (with trigger = 'schedule'), so DAU, D7 retention, and sessions all count users whose workflows ran while they were away.
