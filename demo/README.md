@@ -8,6 +8,7 @@ side-by-side replay on the Canonical page.
 python3 demo/warehouse/build.py      # build the fake warehouse (about 3 seconds, ignored by Git)
 python3 demo/warehouse/query.py --tables
 python3 demo/record.py               # record every question, both sides (needs the claude CLI, signed in)
+python3 demo/record.py --condense    # add each answer's short version, for the page
 ```
 
 | File | What it is |
@@ -28,7 +29,7 @@ capable model with full warehouse access has no way to know it.
   table counts it, so October NRR reads **105.9%**. Lumen's ARR definition leaves out free months,
   which gives **102.5%**. The planning model's "ARR" line also includes one-time implementation fees
   (×12). Like for like, Lumen is **$49K ahead** of plan. Compared raw, it looks behind.
-- **Operations.** Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows
+- **BizOps.** Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows
   one $871K "Amazon Web Services" bill, and NetSuite lists the old Snowflake and Datadog vendors as
   inactive. Real AWS hosting is $517K, Snowflake is $264K and Datadog is $90K. Renewal dates and
   notice periods live only in the vendor register.
@@ -37,6 +38,11 @@ capable model with full warehouse access has no way to know it.
   pay. The warehouse's `fct_signup_funnel.activated_at` is only the first run, and invites aren't
   tracked. Read naively, October's funnel leaks at paying (299 ran a workflow, 32 paid). By Lumen's
   definition, the biggest leak is getting a second teammate in (299 ran a workflow, 73 activated).
+
+`record.py --condense` adds a short version of each answer (`answer_short`) for the page. The same
+model writes it from the full answer alone, with no tools, data or knowledge base, and is told to
+keep every conclusion and number as stated, even ones it thinks are wrong. The full answer stays in
+the transcript, and the page shows it under "Full answer".
 
 `record.py` computes the right answers from the certified queries and the generator's ground truth
 (`warehouse/build/facts.json`), and saves them as each transcript's `answer_key`.

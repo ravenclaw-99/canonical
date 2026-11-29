@@ -3,6 +3,7 @@
 
     python3 demo/record.py                     every question, both sides
     python3 demo/record.py nrr --side without  one question, one side
+    python3 demo/record.py --condense          add a short version of each saved answer
 
 Each run starts Claude Code headless (`claude -p`) in a fresh, empty temporary folder:
 
@@ -215,11 +216,46 @@ def save(q: dict, side: str, events: list, key: dict, recorded_on: str) -> Path:
         raise SystemExit(f"{q['id']}/{side}: the run failed, nothing saved.\n{final[-2000:]}")
     OUT.mkdir(exist_ok=True)
     out = OUT / f"{q['id']}.{side}.json"
+    old = json.loads(out.read_text()) if out.exists() else {}
+    short_version = {k: old[k] for k in ("answer_short", "condensed") if k in old} if old.get("answer") == final else {}
     out.write_text(json.dumps({
         "question_id": q["id"], "side": side, "asker": q["asker"], "question": q["question"], "recorded_on": recorded_on,
         "knowledge_base": side == "with", **meta, "answer_key": key.get(q["id"]), "steps": steps, "answer": final,
+        **short_version,
     }, indent=2, ensure_ascii=False) + "\n")
     return out
+
+
+CONDENSE = """Below is an answer an analyst gave to {asker}, who asked: "{question}"
+
+Rewrite it as the short version {asker} reads first: at most 3 bullet points and 55 words in all.
+Keep the analyst's conclusions and numbers exactly as they stated them, even if you think they are
+wrong. Don't add, correct, soften or hedge anything. Start each bullet with its key number or
+conclusion in bold. Reply with only the bullets.
+
+---
+{answer}"""
+
+
+def condense(path: Path, model: str) -> Path:
+    """Add the short version of a recorded answer, written by the same model from its full answer alone.
+
+    The model sees only the answer text: no tools, no warehouse, no knowledge base. It can shorten the
+    answer but has nothing to correct it with. The full answer stays in the transcript."""
+    run = json.loads(path.read_text())
+    prompt = CONDENSE.format(asker=run["asker"], question=run["question"], answer=run["answer"])
+    with tempfile.TemporaryDirectory() as ws:
+        res = subprocess.run(["claude", "-p", prompt, "--model", model, "--output-format", "json",
+                              "--no-session-persistence", "--max-turns", "1", "--setting-sources", "project",
+                              "--strict-mcp-config", "--mcp-config", '{"mcpServers": {}}', "--tools", ""],
+                             cwd=ws, capture_output=True, text=True)
+    out = json.loads(res.stdout or "{}")
+    if res.returncode != 0 or out.get("is_error") or not out.get("result"):
+        raise SystemExit(f"{path.name}: condensing failed\n{(res.stderr or res.stdout)[-2000:]}")
+    run["answer_short"] = scrub(out["result"].strip())
+    run["condensed"] = {"model": model, "by": "the same model, from the full answer alone (no tools or data)"}
+    path.write_text(json.dumps(run, indent=2, ensure_ascii=False) + "\n")
+    return path
 
 
 def record(q: dict, side: str, prompt_t: str, model: str, key: dict) -> Path:
@@ -262,7 +298,17 @@ def main() -> int:
     ap.add_argument("--side", choices=["with", "without", "both"], default="both")
     ap.add_argument("--model", default="claude-opus-5-5")
     ap.add_argument("--from-raw", action="store_true", help="rebuild transcripts from demo/.runs/ without re-running")
+    ap.add_argument("--condense", action="store_true", help="add a short version of each saved answer (the full one is kept)")
     a = ap.parse_args()
+    if a.condense:
+        cfg = json.loads((HERE / "questions.json").read_text())
+        ids = [q["id"] for q in cfg["questions"] if not a.questions or q["id"] in a.questions]
+        sides = ["without", "with"] if a.side == "both" else [a.side]
+        paths = [OUT / f"{i}.{s}.json" for i in ids for s in sides]
+        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+            for p in pool.map(lambda p: condense(p, a.model), paths):
+                print(f"{p.relative_to(ROOT)}: added the short answer")
+        return 0
     if not (WAREHOUSE / "build" / "analytics.db").exists():
         subprocess.run([sys.executable, str(WAREHOUSE / "build.py")], check=True)
     cfg = json.loads((HERE / "questions.json").read_text())

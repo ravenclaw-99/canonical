@@ -11,7 +11,7 @@
     },
     {
       "id": "ops",
-      "tab": "Operations Demo",
+      "tab": "BizOps Demo",
       "asker": "The VP of Operations",
       "question": "We're starting vendor renewals for 2027. Who are our ten biggest vendors by annual spend, and which contracts do we need to act on in the next 90 days, and by when?",
       "trap": "Snowflake and Datadog are bought through AWS Marketplace, so accounts payable shows one $871K AWS bill and the old Snowflake and Datadog vendors look inactive. Renewal dates and notice periods live only in the vendor register."
