@@ -8,8 +8,10 @@ updated: 2026-09-18
 unit: percent
 grain: monthly cohort × months since start
 direction: up_is_good
-implementation: analytics.fct_cohort_retention
-depends_on: [entity.customer, query.fct-arr-daily]
+computed_by: [query.fct-arr-daily]
+uses: [entity.customer]
+tables: [analytics.fct_cohort_retention]
+see_also: [analysis.2026-09-churn-by-cohort, metric.net-revenue-retention]
 tags: [retention, cohorts]
 ---
 

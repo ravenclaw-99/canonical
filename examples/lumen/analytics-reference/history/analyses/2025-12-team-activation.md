@@ -7,7 +7,8 @@ status: reviewed
 updated: 2025-12-16
 question: About 60% of trials run a workflow, but only about 7% pay. What separates the trials that pay from the ones that don't?
 confidence: high
-depends_on: [entity.engagement-event, metric.trial-to-paid, source.product-events]
+uses: [entity.engagement-event, metric.trial-to-paid, source.product-events]
+see_also: [register.key-tables]
 tags: [funnel, activation, product]
 ---
 

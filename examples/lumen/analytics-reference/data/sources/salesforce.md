@@ -7,6 +7,7 @@ status: reviewed
 updated: 2026-10-19
 system: Salesforce
 sync: Fivetran, every 6 hours, into raw_salesforce.*
+see_also: [source.stripe, entity.customer, metric.net-revenue-retention]
 tags: [crm, bookings, revenue]
 ---
 

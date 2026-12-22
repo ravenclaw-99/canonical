@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28",
+  "generated": "2026-12-22",
   "nodes": [
     {
       "id": "query.fct-arr-daily",
@@ -12,11 +12,9 @@
       "certified_on": "2026-10-19",
       "certified_sha": "94fbd280219d",
       "warehouse_object": "analytics.fct_arr_daily",
-      "depends_on": [
-        "entity.subscription",
-        "entity.customer",
-        "source.stripe",
-        "source.salesforce"
+      "tables": [
+        "analytics.stg_stripe__subscriptions_daily",
+        "raw_stripe.discounts"
       ],
       "tags": [
         "certified",
@@ -35,9 +33,9 @@
       "certified_on": "2026-10-19",
       "certified_sha": "8495312cfb91",
       "warehouse_object": "analytics.fct_nrr_monthly",
-      "depends_on": [
-        "query.fct-arr-daily",
-        "entity.customer"
+      "tables": [
+        "analytics.stg_stripe__subscriptions_daily",
+        "raw_stripe.discounts"
       ],
       "tags": [
         "certified",
@@ -56,10 +54,6 @@
       "updated": "2026-06-10",
       "grain": "One row per paying billing account (Stripe customer) with at least one active paid subscription.",
       "primary_key": "stripe_customer_id",
-      "depends_on": [
-        "source.stripe",
-        "source.product-events"
-      ],
       "tags": [
         "core"
       ],
@@ -74,11 +68,6 @@
       "updated": "2026-10-19",
       "grain": "One row per Stripe subscription per day (daily snapshot).",
       "primary_key": "subscription_id, snapshot_date",
-      "depends_on": [
-        "source.stripe",
-        "source.salesforce",
-        "entity.customer"
-      ],
       "tags": [
         "core",
         "revenue"
@@ -93,10 +82,6 @@
       "status": "reviewed",
       "updated": "2026-10-19",
       "system": "Snowflake",
-      "depends_on": [
-        "source.stripe",
-        "source.product-events"
-      ],
       "tags": [
         "data",
         "schema"
@@ -157,10 +142,6 @@
       "status": "reviewed",
       "updated": "2026-09-01",
       "system": "NetSuite",
-      "depends_on": [
-        "register.vendors",
-        "source.stripe"
-      ],
       "tags": [
         "finance",
         "ap",
@@ -177,10 +158,6 @@
       "status": "reviewed",
       "updated": "2026-11-22",
       "system": "NetSuite (GL) + payroll (Gusto)",
-      "depends_on": [
-        "register.vendors",
-        "register.ap-ar"
-      ],
       "tags": [
         "finance",
         "expenses",
@@ -197,9 +174,6 @@
       "status": "reviewed",
       "updated": "2026-11-16",
       "system": "Stripe Tax + this register",
-      "depends_on": [
-        "source.stripe"
-      ],
       "tags": [
         "finance",
         "tax",
@@ -229,9 +203,6 @@
       "owner": "bizops",
       "status": "reviewed",
       "updated": "2026-11-22",
-      "depends_on": [
-        "framework.growth-accounting"
-      ],
       "tags": [
         "framework",
         "horizontal",
@@ -260,9 +231,6 @@
       "owner": "finance",
       "status": "reviewed",
       "updated": "2026-11-28",
-      "depends_on": [
-        "framework.mix-shift"
-      ],
       "tags": [
         "framework",
         "horizontal",
@@ -292,11 +260,6 @@
       "updated": "2025-12-16",
       "question": "About 60% of trials run a workflow, but only about 7% pay. What separates the trials that pay from the ones that don't?",
       "confidence": "high",
-      "depends_on": [
-        "entity.engagement-event",
-        "metric.trial-to-paid",
-        "source.product-events"
-      ],
       "tags": [
         "funnel",
         "activation",
@@ -313,12 +276,6 @@
       "updated": "2026-07-22",
       "question": "Did the April 2026 usage-alert emails reduce logo churn among low-activity customers?",
       "confidence": "medium",
-      "reviews": "decision.2026-04-usage-alerts",
-      "depends_on": [
-        "metric.logo-churn-rate",
-        "source.product-events",
-        "entity.customer"
-      ],
       "tags": [
         "retention",
         "review"
@@ -334,11 +291,6 @@
       "updated": "2026-09-18",
       "question": "Do annual-plan customers retain better than monthly, controlling for size and cohort?",
       "confidence": "high",
-      "depends_on": [
-        "metric.logo-churn-rate",
-        "metric.net-revenue-retention",
-        "entity.subscription"
-      ],
       "tags": [
         "retention",
         "pricing"
@@ -355,10 +307,6 @@
       "decided_on": "2026-04-02",
       "review_on": "2026-07-15",
       "outcome": "mixed",
-      "depends_on": [
-        "metric.logo-churn-rate",
-        "model.arr-bridge"
-      ],
       "tags": [
         "retention"
       ],
@@ -374,11 +322,6 @@
       "decided_on": "2026-10-01",
       "review_on": "2027-01-15",
       "outcome": "pending",
-      "depends_on": [
-        "analysis.2026-09-churn-by-cohort",
-        "model.arr-bridge",
-        "metric.arr"
-      ],
       "tags": [
         "pricing",
         "retention"
@@ -395,13 +338,6 @@
       "unit": "usd",
       "grain": "daily snapshot, company",
       "direction": "up_is_good",
-      "implementation": "query.fct-arr-daily",
-      "depends_on": [
-        "query.fct-arr-daily",
-        "entity.subscription",
-        "entity.customer",
-        "source.salesforce"
-      ],
       "tags": [
         "revenue",
         "board"
@@ -418,9 +354,8 @@
       "unit": "months",
       "grain": "quarterly, company",
       "direction": "down_is_good",
-      "implementation": "",
-      "depends_on": [
-        "metric.arr"
+      "tables": [
+        "analytics.fct_arr_daily"
       ],
       "tags": [
         "efficiency"
@@ -437,10 +372,8 @@
       "unit": "percent",
       "grain": "monthly cohort \u00d7 months since start",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_cohort_retention",
-      "depends_on": [
-        "entity.customer",
-        "query.fct-arr-daily"
+      "tables": [
+        "analytics.fct_cohort_retention"
       ],
       "tags": [
         "retention",
@@ -458,10 +391,8 @@
       "unit": "percent",
       "grain": "weekly first-use cohort, company",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_user_activity_daily",
-      "depends_on": [
-        "entity.engagement-event",
-        "source.product-events"
+      "tables": [
+        "analytics.fct_user_activity_daily"
       ],
       "tags": [
         "product",
@@ -480,9 +411,8 @@
       "unit": "count",
       "grain": "daily (UTC), company",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_daily_active_users",
-      "depends_on": [
-        "entity.engagement-event"
+      "tables": [
+        "analytics.fct_daily_active_users"
       ],
       "tags": [
         "product",
@@ -500,9 +430,8 @@
       "unit": "percent",
       "grain": "monthly, company",
       "direction": "down_is_good",
-      "implementation": "analytics.fct_logo_churn_monthly",
-      "depends_on": [
-        "entity.customer"
+      "tables": [
+        "analytics.fct_logo_churn_monthly"
       ],
       "tags": [
         "retention"
@@ -519,11 +448,8 @@
       "unit": "percent",
       "grain": "trailing 12 months, company",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_nrr_monthly",
-      "depends_on": [
-        "metric.arr",
-        "entity.customer",
-        "query.fct-nrr-monthly"
+      "tables": [
+        "analytics.fct_nrr_monthly"
       ],
       "tags": [
         "revenue",
@@ -542,10 +468,8 @@
       "unit": "sessions per user",
       "grain": "weekly (Monday to Sunday, UTC), company",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_sessions_daily",
-      "depends_on": [
-        "entity.engagement-event",
-        "source.product-events"
+      "tables": [
+        "analytics.fct_sessions_daily"
       ],
       "tags": [
         "product",
@@ -563,10 +487,8 @@
       "unit": "percent",
       "grain": "weekly signup cohort",
       "direction": "up_is_good",
-      "implementation": "analytics.fct_signup_funnel",
-      "depends_on": [
-        "entity.engagement-event",
-        "entity.customer"
+      "tables": [
+        "analytics.fct_signup_funnel"
       ],
       "tags": [
         "funnel",
@@ -582,11 +504,6 @@
       "status": "reviewed",
       "updated": "2026-06-10",
       "kind": "bridge",
-      "depends_on": [
-        "metric.arr",
-        "metric.net-revenue-retention",
-        "metric.logo-churn-rate"
-      ],
       "tags": [
         "revenue",
         "board"
@@ -601,14 +518,6 @@
       "status": "reviewed",
       "updated": "2026-11-22",
       "kind": "operating_model",
-      "depends_on": [
-        "model.arr-bridge",
-        "metric.arr",
-        "metric.logo-churn-rate",
-        "register.expense-tracking",
-        "register.vendors",
-        "register.ap-ar"
-      ],
       "tags": [
         "finance",
         "forecast",
@@ -626,10 +535,6 @@
       "updated": "2026-11-14",
       "grain": "One row per tracked event.",
       "primary_key": "event_id",
-      "depends_on": [
-        "source.product-events",
-        "entity.customer"
-      ],
       "tags": [
         "product",
         "engagement"
@@ -766,6 +671,13 @@
       "path": "execution/skills/month-end-flux/SKILL.md"
     },
     {
+      "id": "skill.process-documentation",
+      "type": "skill",
+      "name": "process-documentation",
+      "description": "Turn a document, a Slack thread, an analysis or a decision into knowledge-base nodes with typed edges, then check them and open a draft pull request. Use whenever anyone, human or agent, adds or changes knowledge in analytics-reference/ or execution/, including the write-back step of another skill.",
+      "path": "execution/skills/process-documentation/SKILL.md"
+    },
+    {
       "id": "skill.review-kb-checks",
       "type": "skill",
       "name": "review-kb-checks",
@@ -783,1208 +695,873 @@
   "edges": [
     {
       "from": "query.fct-arr-daily",
-      "to": "entity.subscription",
-      "kind": "depends_on"
+      "verb": "reads",
+      "to": "source.stripe"
     },
     {
       "from": "query.fct-arr-daily",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "reads",
+      "to": "source.salesforce"
     },
     {
       "from": "query.fct-arr-daily",
-      "to": "source.stripe",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "query.fct-arr-daily",
-      "to": "source.salesforce",
-      "kind": "depends_on"
-    },
-    {
-      "from": "query.fct-arr-daily",
-      "to": "entity.customer",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-arr-daily",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-arr-daily",
-      "to": "source.salesforce",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-arr-daily",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "query.fct-nrr-monthly",
-      "to": "query.fct-arr-daily",
-      "kind": "depends_on"
+      "verb": "derived_from",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "query.fct-nrr-monthly",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "query.fct-nrr-monthly",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.arr"
     },
     {
       "from": "query.fct-nrr-monthly",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-nrr-monthly",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-nrr-monthly",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "query.fct-nrr-monthly",
-      "to": "source.salesforce",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "source.salesforce"
     },
     {
       "from": "entity.customer",
-      "to": "source.stripe",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "entity.customer",
-      "to": "source.product-events",
-      "kind": "depends_on"
-    },
-    {
-      "from": "entity.customer",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "entity.customer",
-      "to": "source.product-events",
-      "kind": "link"
-    },
-    {
-      "from": "entity.customer",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "source.product-events"
     },
     {
       "from": "entity.subscription",
-      "to": "source.stripe",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "entity.subscription",
-      "to": "source.salesforce",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.salesforce"
     },
     {
       "from": "entity.subscription",
-      "to": "entity.customer",
-      "kind": "depends_on"
-    },
-    {
-      "from": "entity.subscription",
-      "to": "entity.customer",
-      "kind": "link"
-    },
-    {
-      "from": "entity.subscription",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "entity.subscription",
-      "to": "source.salesforce",
-      "kind": "link"
-    },
-    {
-      "from": "entity.subscription",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "register.key-tables",
-      "to": "source.stripe",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "register.key-tables",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.product-events"
     },
     {
       "from": "register.key-tables",
-      "to": "analysis.2025-12-team-activation",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "register.key-tables",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "entity.customer"
     },
     {
       "from": "register.key-tables",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.arr"
     },
     {
       "from": "register.key-tables",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.trial-to-paid"
     },
     {
       "from": "register.key-tables",
-      "to": "metric.trial-to-paid",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "entity.engagement-event"
     },
     {
       "from": "register.key-tables",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "analysis.2025-12-team-activation"
     },
     {
       "from": "source.product-events",
-      "to": "analysis.2026-07-usage-alerts-review",
-      "kind": "link"
-    },
-    {
-      "from": "source.product-events",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "source.stripe"
     },
     {
       "from": "source.salesforce",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "source.stripe"
     },
     {
       "from": "source.salesforce",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "entity.customer"
     },
     {
       "from": "source.salesforce",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
-    },
-    {
-      "from": "source.salesforce",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "source.salesforce",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "source.stripe",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "source.product-events"
     },
     {
       "from": "source.stripe",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "source.stripe",
-      "to": "register.sales-tax",
-      "kind": "link"
-    },
-    {
-      "from": "source.stripe",
-      "to": "source.product-events",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.arr"
     },
     {
       "from": "register.ap-ar",
-      "to": "register.vendors",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "register.vendors"
     },
     {
       "from": "register.ap-ar",
-      "to": "source.stripe",
-      "kind": "depends_on"
-    },
-    {
-      "from": "register.ap-ar",
-      "to": "register.vendors",
-      "kind": "link"
-    },
-    {
-      "from": "register.ap-ar",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "register.expense-tracking",
-      "to": "register.vendors",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "register.vendors"
     },
     {
       "from": "register.expense-tracking",
-      "to": "register.ap-ar",
-      "kind": "depends_on"
-    },
-    {
-      "from": "register.expense-tracking",
-      "to": "model.operating-model",
-      "kind": "link"
-    },
-    {
-      "from": "register.expense-tracking",
-      "to": "register.ap-ar",
-      "kind": "link"
-    },
-    {
-      "from": "register.expense-tracking",
-      "to": "register.vendors",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.ap-ar"
     },
     {
       "from": "register.sales-tax",
-      "to": "source.stripe",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "register.sales-tax",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.arr"
     },
     {
       "from": "register.sales-tax",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "register.vendors",
-      "to": "model.operating-model",
-      "kind": "link"
-    },
-    {
-      "from": "register.vendors",
-      "to": "register.ap-ar",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "framework.growth-accounting",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "framework.growth-accounting"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "analysis.2026-09-churn-by-cohort",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.cohort-retention"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.trial-to-paid"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "framework.growth-accounting",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "metric.cohort-retention",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "model.operating-model"
     },
     {
       "from": "framework.cohort-methods",
-      "to": "metric.trial-to-paid",
-      "kind": "link"
-    },
-    {
-      "from": "framework.cohort-methods",
-      "to": "model.operating-model",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "analysis.2026-09-churn-by-cohort"
     },
     {
       "from": "framework.growth-accounting",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "framework.growth-accounting",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "framework.growth-accounting",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "model.arr-bridge"
     },
     {
       "from": "framework.lmdi",
-      "to": "framework.mix-shift",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "framework.mix-shift"
     },
     {
       "from": "framework.lmdi",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "framework.lmdi",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "uses",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "framework.lmdi",
-      "to": "entity.subscription",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "framework.lmdi",
-      "to": "framework.growth-accounting",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "framework.lmdi",
-      "to": "framework.mix-shift",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.vendors"
     },
     {
       "from": "framework.lmdi",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "framework.lmdi",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.growth-accounting"
     },
     {
       "from": "framework.lmdi",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "framework.lmdi",
-      "to": "register.vendors",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "model.arr-bridge"
     },
     {
       "from": "framework.mix-shift",
-      "to": "decision.2026-10-annual-plan-discount",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "decision.2026-10-annual-plan-discount"
     },
     {
       "from": "analysis.2025-12-team-activation",
-      "to": "entity.engagement-event",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "analysis.2025-12-team-activation",
-      "to": "metric.trial-to-paid",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.trial-to-paid"
     },
     {
       "from": "analysis.2025-12-team-activation",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.product-events"
     },
     {
       "from": "analysis.2025-12-team-activation",
-      "to": "entity.engagement-event",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2025-12-team-activation",
-      "to": "register.key-tables",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "register.key-tables"
     },
     {
       "from": "analysis.2026-07-usage-alerts-review",
-      "to": "metric.logo-churn-rate",
-      "kind": "depends_on"
+      "verb": "reviews",
+      "to": "decision.2026-04-usage-alerts"
     },
     {
       "from": "analysis.2026-07-usage-alerts-review",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "analysis.2026-07-usage-alerts-review",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.product-events"
     },
     {
       "from": "analysis.2026-07-usage-alerts-review",
-      "to": "decision.2026-04-usage-alerts",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-07-usage-alerts-review",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-07-usage-alerts-review",
-      "to": "source.product-events",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-07-usage-alerts-review",
-      "to": "decision.2026-04-usage-alerts",
-      "kind": "reviews"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "analysis.2026-09-churn-by-cohort",
-      "to": "metric.logo-churn-rate",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "analysis.2026-09-churn-by-cohort",
-      "to": "metric.net-revenue-retention",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "analysis.2026-09-churn-by-cohort",
-      "to": "entity.subscription",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "analysis.2026-09-churn-by-cohort",
-      "to": "decision.2026-10-annual-plan-discount",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-09-churn-by-cohort",
-      "to": "metric.cohort-retention",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-09-churn-by-cohort",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "analysis.2026-09-churn-by-cohort",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.cohort-retention"
     },
     {
       "from": "decision.2026-04-usage-alerts",
-      "to": "metric.logo-churn-rate",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "decision.2026-04-usage-alerts",
-      "to": "model.arr-bridge",
-      "kind": "depends_on"
-    },
-    {
-      "from": "decision.2026-04-usage-alerts",
-      "to": "analysis.2026-07-usage-alerts-review",
-      "kind": "link"
-    },
-    {
-      "from": "decision.2026-04-usage-alerts",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "decision.2026-04-usage-alerts",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "uses",
+      "to": "model.arr-bridge"
     },
     {
       "from": "decision.2026-10-annual-plan-discount",
-      "to": "analysis.2026-09-churn-by-cohort",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "analysis.2026-09-churn-by-cohort"
     },
     {
       "from": "decision.2026-10-annual-plan-discount",
-      "to": "model.arr-bridge",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "model.arr-bridge"
     },
     {
       "from": "decision.2026-10-annual-plan-discount",
-      "to": "metric.arr",
-      "kind": "depends_on"
-    },
-    {
-      "from": "decision.2026-10-annual-plan-discount",
-      "to": "analysis.2026-09-churn-by-cohort",
-      "kind": "link"
-    },
-    {
-      "from": "decision.2026-10-annual-plan-discount",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "decision.2026-10-annual-plan-discount",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "metric.arr",
-      "to": "query.fct-arr-daily",
-      "kind": "depends_on"
+      "verb": "computed_by",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "metric.arr",
-      "to": "entity.subscription",
-      "kind": "depends_on"
+      "verb": "reads",
+      "to": "source.salesforce"
     },
     {
       "from": "metric.arr",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "cites",
+      "to": "source.stripe"
     },
     {
       "from": "metric.arr",
-      "to": "source.salesforce",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "metric.arr",
-      "to": "entity.subscription",
-      "kind": "link"
-    },
-    {
-      "from": "metric.arr",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "metric.arr",
-      "to": "source.salesforce",
-      "kind": "link"
-    },
-    {
-      "from": "metric.arr",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "metric.cac-payback",
-      "to": "metric.arr",
-      "kind": "depends_on"
+      "verb": "derived_from",
+      "to": "metric.arr"
     },
     {
       "from": "metric.cohort-retention",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "computed_by",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "metric.cohort-retention",
-      "to": "query.fct-arr-daily",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "metric.cohort-retention",
-      "to": "analysis.2026-09-churn-by-cohort",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "analysis.2026-09-churn-by-cohort"
     },
     {
       "from": "metric.cohort-retention",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "metric.d7-retention",
-      "to": "entity.engagement-event",
-      "kind": "depends_on"
+      "verb": "reads",
+      "to": "source.product-events"
     },
     {
       "from": "metric.d7-retention",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "metric.d7-retention",
-      "to": "entity.engagement-event",
-      "kind": "link"
-    },
-    {
-      "from": "metric.d7-retention",
-      "to": "metric.cohort-retention",
-      "kind": "link"
-    },
-    {
-      "from": "metric.d7-retention",
-      "to": "source.product-events",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.cohort-retention"
     },
     {
       "from": "metric.dau",
-      "to": "entity.engagement-event",
-      "kind": "depends_on"
+      "verb": "cites",
+      "to": "source.product-events"
     },
     {
       "from": "metric.dau",
-      "to": "analysis.2026-07-usage-alerts-review",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "metric.dau",
-      "to": "source.product-events",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "analysis.2026-07-usage-alerts-review"
     },
     {
       "from": "metric.logo-churn-rate",
-      "to": "entity.customer",
-      "kind": "depends_on"
-    },
-    {
-      "from": "metric.logo-churn-rate",
-      "to": "analysis.2026-07-usage-alerts-review",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "metric.net-revenue-retention",
-      "to": "metric.arr",
-      "kind": "depends_on"
+      "verb": "computed_by",
+      "to": "query.fct-nrr-monthly"
     },
     {
       "from": "metric.net-revenue-retention",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "derived_from",
+      "to": "metric.arr"
     },
     {
       "from": "metric.net-revenue-retention",
-      "to": "query.fct-nrr-monthly",
-      "kind": "depends_on"
+      "verb": "cites",
+      "to": "source.salesforce"
     },
     {
       "from": "metric.net-revenue-retention",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "metric.net-revenue-retention",
-      "to": "metric.arr",
-      "kind": "link"
-    },
-    {
-      "from": "metric.net-revenue-retention",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
-    },
-    {
-      "from": "metric.net-revenue-retention",
-      "to": "query.fct-nrr-monthly",
-      "kind": "link"
-    },
-    {
-      "from": "metric.net-revenue-retention",
-      "to": "source.salesforce",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "metric.sessions-per-user",
-      "to": "entity.engagement-event",
-      "kind": "depends_on"
+      "verb": "reads",
+      "to": "source.product-events"
     },
     {
       "from": "metric.sessions-per-user",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "metric.sessions-per-user",
-      "to": "entity.engagement-event",
-      "kind": "link"
-    },
-    {
-      "from": "metric.sessions-per-user",
-      "to": "metric.dau",
-      "kind": "link"
-    },
-    {
-      "from": "metric.sessions-per-user",
-      "to": "source.product-events",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.dau"
     },
     {
       "from": "metric.trial-to-paid",
-      "to": "entity.engagement-event",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "metric.trial-to-paid",
-      "to": "entity.customer",
-      "kind": "depends_on"
-    },
-    {
-      "from": "metric.trial-to-paid",
-      "to": "analysis.2025-12-team-activation",
-      "kind": "link"
-    },
-    {
-      "from": "metric.trial-to-paid",
-      "to": "entity.customer",
-      "kind": "link"
-    },
-    {
-      "from": "metric.trial-to-paid",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "model.arr-bridge",
-      "to": "metric.arr",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "model.arr-bridge",
-      "to": "metric.net-revenue-retention",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "model.arr-bridge",
-      "to": "metric.logo-churn-rate",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "model.arr-bridge",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.growth-accounting"
     },
     {
       "from": "model.arr-bridge",
-      "to": "framework.growth-accounting",
-      "kind": "link"
-    },
-    {
-      "from": "model.arr-bridge",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "model.arr-bridge",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "model.operating-model",
-      "to": "model.arr-bridge",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "model.arr-bridge"
     },
     {
       "from": "model.operating-model",
-      "to": "metric.arr",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "model.operating-model",
-      "to": "metric.logo-churn-rate",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "model.operating-model",
-      "to": "register.expense-tracking",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "register.expense-tracking"
     },
     {
       "from": "model.operating-model",
-      "to": "register.vendors",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "register.vendors"
     },
     {
       "from": "model.operating-model",
-      "to": "register.ap-ar",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "register.ap-ar"
     },
     {
       "from": "model.operating-model",
-      "to": "decision.2026-10-annual-plan-discount",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.planning-mcp"
     },
     {
       "from": "model.operating-model",
-      "to": "framework.cohort-methods",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.trial-to-paid"
     },
     {
       "from": "model.operating-model",
-      "to": "framework.lmdi",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.cohort-methods"
     },
     {
       "from": "model.operating-model",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.lmdi"
     },
     {
       "from": "model.operating-model",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "metric.trial-to-paid",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "model.arr-bridge",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "register.ap-ar",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "register.expense-tracking",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "register.vendors",
-      "kind": "link"
-    },
-    {
-      "from": "model.operating-model",
-      "to": "tooling.planning-mcp",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "decision.2026-10-annual-plan-discount"
     },
     {
       "from": "entity.engagement-event",
-      "to": "source.product-events",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "source.product-events"
     },
     {
       "from": "entity.engagement-event",
-      "to": "entity.customer",
-      "kind": "depends_on"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "entity.engagement-event",
-      "to": "analysis.2025-12-team-activation",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.key-tables"
     },
     {
       "from": "entity.engagement-event",
-      "to": "entity.subscription",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "metric.d7-retention",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "metric.dau",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "metric.sessions-per-user",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "metric.trial-to-paid",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "register.key-tables",
-      "kind": "link"
-    },
-    {
-      "from": "entity.engagement-event",
-      "to": "source.product-events",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "tooling.airflow",
-      "to": "register.key-tables",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.warehouse-mcp"
     },
     {
       "from": "tooling.airflow",
-      "to": "tooling.warehouse-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.key-tables"
     },
     {
       "from": "tooling.planning-mcp",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "see_also",
+      "to": "metric.arr"
     },
     {
       "from": "tooling.warehouse-mcp",
-      "to": "register.key-tables",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.key-tables"
     },
     {
       "from": "skill.answer-metric-question",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
+      "verb": "uses",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "skill.answer-metric-question",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "skill.answer-metric-question",
-      "to": "tooling.warehouse-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.warehouse-mcp"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "framework.cohort-methods",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.cohort-methods"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "framework.lmdi",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.lmdi"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "metric.cohort-retention",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.cohort-retention"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "uses",
+      "to": "model.arr-bridge"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "model.operating-model",
-      "kind": "link"
+      "verb": "uses",
+      "to": "model.operating-model"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
+      "verb": "uses",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "register.ap-ar",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.ap-ar"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "tooling.google-sheets",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.google-sheets"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "tooling.planning-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.planning-mcp"
     },
     {
       "from": "skill.board-prep-pivot",
-      "to": "tooling.warehouse-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.warehouse-mcp"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "framework.mix-shift",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.mix-shift"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "metric.net-revenue-retention",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.net-revenue-retention"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "model.arr-bridge",
-      "kind": "link"
+      "verb": "uses",
+      "to": "model.arr-bridge"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "query.fct-arr-daily",
-      "kind": "link"
+      "verb": "uses",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "tooling.google-sheets",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.google-sheets"
     },
     {
       "from": "skill.compare-forecast-versions",
-      "to": "tooling.planning-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.planning-mcp"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "entity.customer",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "entity.subscription",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.subscription"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "register.key-tables",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.key-tables"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "source.stripe",
-      "kind": "link"
+      "verb": "uses",
+      "to": "skill.process-documentation"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "tooling.airflow",
-      "kind": "link"
+      "verb": "uses",
+      "to": "source.stripe"
     },
     {
       "from": "skill.create-airflow-dag",
-      "to": "tooling.warehouse-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.airflow"
+    },
+    {
+      "from": "skill.create-airflow-dag",
+      "verb": "uses",
+      "to": "tooling.warehouse-mcp"
     },
     {
       "from": "skill.find-prior-analyses",
-      "to": "analysis.2026-09-churn-by-cohort",
-      "kind": "link"
+      "verb": "uses",
+      "to": "analysis.2026-09-churn-by-cohort"
     },
     {
       "from": "skill.find-prior-analyses",
-      "to": "decision.2026-10-annual-plan-discount",
-      "kind": "link"
+      "verb": "uses",
+      "to": "decision.2026-10-annual-plan-discount"
     },
     {
       "from": "skill.find-prior-analyses",
-      "to": "metric.dau",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.dau"
     },
     {
       "from": "skill.find-prior-analyses",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "skill.find-prior-analyses",
-      "to": "tooling.workspace-search",
-      "kind": "link"
+      "verb": "uses",
+      "to": "skill.process-documentation"
+    },
+    {
+      "from": "skill.find-prior-analyses",
+      "verb": "uses",
+      "to": "tooling.workspace-search"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "entity.engagement-event",
-      "kind": "link"
+      "verb": "uses",
+      "to": "entity.engagement-event"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "framework.lmdi",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.lmdi"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "model.operating-model",
-      "kind": "link"
+      "verb": "uses",
+      "to": "model.operating-model"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "register.ap-ar",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.ap-ar"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "register.expense-tracking",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.expense-tracking"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "register.vendors",
-      "kind": "link"
+      "verb": "uses",
+      "to": "register.vendors"
     },
     {
       "from": "skill.month-end-flux",
-      "to": "tooling.google-sheets",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.google-sheets"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "decision.2026-10-annual-plan-discount",
-      "kind": "link"
+      "verb": "uses",
+      "to": "decision.2026-10-annual-plan-discount"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "framework.cohort-methods",
-      "kind": "link"
+      "verb": "uses",
+      "to": "framework.cohort-methods"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "metric.arr",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.arr"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "metric.dau",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.dau"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "metric.logo-churn-rate",
-      "kind": "link"
+      "verb": "uses",
+      "to": "metric.logo-churn-rate"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "tooling.google-sheets",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.google-sheets"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "tooling.html-dashboards",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.html-dashboards"
     },
     {
       "from": "skill.shareable-dashboard",
-      "to": "tooling.warehouse-mcp",
-      "kind": "link"
+      "verb": "uses",
+      "to": "tooling.warehouse-mcp"
     }
   ]
 }

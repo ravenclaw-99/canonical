@@ -5,6 +5,7 @@ title: Mix-shift analysis
 owner: finance
 status: reviewed
 updated: 2026-09-18
+see_also: [decision.2026-10-annual-plan-discount]
 tags: [framework, horizontal]
 ---
 

@@ -5,7 +5,8 @@ title: Cohort methods
 owner: bizops
 status: reviewed
 updated: 2026-11-22
-depends_on: [framework.growth-accounting]
+uses: [framework.growth-accounting, metric.cohort-retention, metric.arr, metric.trial-to-paid, entity.engagement-event, entity.customer]
+see_also: [model.operating-model, analysis.2026-09-churn-by-cohort]
 tags: [framework, horizontal, cohorts, retention]
 ---
 

@@ -9,7 +9,10 @@ certified_by: finance
 certified_on: 2026-10-19
 certified_sha: 8495312cfb91
 warehouse_object: analytics.fct_nrr_monthly
-depends_on: [query.fct-arr-daily, entity.customer]
+derived_from: [query.fct-arr-daily]
+uses: [entity.customer]
+tables: [analytics.stg_stripe__subscriptions_daily, raw_stripe.discounts]
+see_also: [metric.arr, source.salesforce]
 tags: [certified, revenue, retention, board]
 ---
 

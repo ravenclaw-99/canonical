@@ -6,7 +6,8 @@ owner: data
 status: reviewed
 updated: 2026-10-19
 system: Snowflake
-depends_on: [source.stripe, source.product-events]
+uses: [source.stripe, source.product-events]
+see_also: [query.fct-arr-daily, entity.customer, metric.arr, metric.trial-to-paid, entity.engagement-event, analysis.2025-12-team-activation]
 tags: [data, schema]
 ---
 

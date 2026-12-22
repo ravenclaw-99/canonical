@@ -6,6 +6,7 @@ owner: data
 status: reviewed
 updated: 2026-11-22
 system: Airflow (managed) + GitHub repo lumen/data-pipelines, via GitHub MCP
+uses: [tooling.warehouse-mcp, register.key-tables]
 tags: [tooling, etl, pipelines]
 ---
 

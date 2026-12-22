@@ -7,6 +7,7 @@ status: draft
 updated: YYYY-MM-DD
 system: 
 sync: 
+see_also: []        # [id, ...] related nodes that are not dependencies
 tags: []
 ---
 

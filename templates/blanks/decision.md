@@ -8,7 +8,7 @@ updated: YYYY-MM-DD
 decided_on: YYYY-MM-DD
 review_on: YYYY-MM-DD
 outcome: pending
-depends_on: []
+changes: []         # [metric.x, model.x, ...] what the decision changes; or use `uses`
 tags: []
 ---
 

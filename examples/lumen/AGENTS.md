@@ -11,7 +11,7 @@ You are working with Lumen's analytics knowledge base. Lumen sells a workflow to
 | `execution/tooling/` | How to use each connected system (warehouse, planning tool, Sheets) | **Read** it before calling that system's MCP |
 | `system/` | Production jobs and prompts | Don't modify it from an analysis session |
 
-Each artifact has frontmatter with an `id` (e.g. `metric.arr`). Body text links to other artifacts as `[[id]]`. If `index.json` exists, load it first: it's the whole graph.
+Each artifact has frontmatter with an `id` (e.g. `metric.arr`). Every Markdown file under `analytics-reference/` and `execution/` is a node: no file enters without frontmatter. Its relations to other nodes are frontmatter keys (`computed_by`, `reads`, `derived_from`, `cites`, `changes`, `reviews`, `uses`, `see_also`, plus a `tables` list), and text links to them as `[[id]]`, each backed by one of those edges. To add or change knowledge, follow `execution/skills/process-documentation/`, and finish with `python3 tools/kb.py check .` at zero errors. If `index.json` exists, load it first: it's the whole graph.
 
 ## Ground rules
 

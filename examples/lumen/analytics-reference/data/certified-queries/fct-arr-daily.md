@@ -9,7 +9,9 @@ certified_by: finance
 certified_on: 2026-10-19
 certified_sha: 94fbd280219d
 warehouse_object: analytics.fct_arr_daily
-depends_on: [entity.subscription, entity.customer, source.stripe, source.salesforce]
+reads: [source.stripe, source.salesforce]
+uses: [entity.subscription, entity.customer]
+tables: [analytics.stg_stripe__subscriptions_daily, raw_stripe.discounts]
 tags: [certified, revenue]
 ---
 

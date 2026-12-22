@@ -7,7 +7,8 @@ status: draft
 updated: YYYY-MM-DD
 question: 
 confidence: low
-depends_on: []
+uses: []            # [metric.x, ...] what the analysis used; required
+reviews:            # decision.x, only if this analysis reviews a decision
 tags: []
 ---
 

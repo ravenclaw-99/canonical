@@ -77,7 +77,7 @@ def main() -> int:
                         f"intentional, give it a distinct governed name.",
                         [f"“{s[:220]}”"],
                     ))
-            if link not in text and canonical not in d.list_field("depends_on"):
+            if link not in text and canonical not in d.edge_targets():
                 findings.append(Finding(
                     "low", "unlinked_mention", rel(root, d),
                     f"Uses '{term}' but never links its canonical definition",

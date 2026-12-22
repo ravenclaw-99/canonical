@@ -6,7 +6,7 @@ owner: finance
 status: reviewed
 updated: 2026-06-10
 kind: bridge
-depends_on: [metric.arr, metric.net-revenue-retention, metric.logo-churn-rate]
+uses: [metric.arr, metric.net-revenue-retention, metric.logo-churn-rate, framework.growth-accounting, entity.customer]
 tags: [revenue, board]
 ---
 

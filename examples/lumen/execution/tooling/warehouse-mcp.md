@@ -6,6 +6,7 @@ owner: data
 status: reviewed
 updated: 2026-10-01
 system: Snowflake via MCP (read-only role)
+uses: [register.key-tables]
 tags: [tooling, warehouse]
 ---
 

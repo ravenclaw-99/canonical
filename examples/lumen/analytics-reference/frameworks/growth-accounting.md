@@ -5,6 +5,8 @@ title: Growth accounting
 owner: bizops
 status: reviewed
 updated: 2026-06-10
+see_also: [model.arr-bridge]
+uses: [entity.engagement-event, entity.customer]
 tags: [framework, horizontal]
 ---
 

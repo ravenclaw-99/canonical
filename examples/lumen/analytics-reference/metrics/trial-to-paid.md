@@ -8,8 +8,8 @@ updated: 2026-08-05
 unit: percent
 grain: weekly signup cohort
 direction: up_is_good
-implementation: analytics.fct_signup_funnel
-depends_on: [entity.engagement-event, entity.customer]
+uses: [entity.engagement-event, entity.customer]
+tables: [analytics.fct_signup_funnel]
 tags: [funnel, growth]
 ---
 

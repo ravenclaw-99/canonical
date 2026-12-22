@@ -6,7 +6,8 @@ owner: finance
 status: reviewed
 updated: 2026-11-22
 kind: operating_model
-depends_on: [model.arr-bridge, metric.arr, metric.logo-churn-rate, register.expense-tracking, register.vendors, register.ap-ar]
+uses: [model.arr-bridge, metric.arr, metric.logo-churn-rate, register.expense-tracking, register.vendors, register.ap-ar, tooling.planning-mcp, metric.trial-to-paid, framework.cohort-methods, framework.lmdi]
+see_also: [decision.2026-10-annual-plan-discount]
 tags: [finance, forecast, fp&a, board]
 ---
 

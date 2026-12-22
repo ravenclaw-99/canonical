@@ -6,6 +6,7 @@ owner: finance
 status: draft
 updated: 2026-11-20
 system: Pigment via MCP
+see_also: [metric.arr]
 tags: [tooling, fp&a]
 ---
 

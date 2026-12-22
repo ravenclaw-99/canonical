@@ -6,7 +6,8 @@ owner: finance
 status: reviewed
 updated: 2026-11-16
 system: Stripe Tax + this register
-depends_on: [source.stripe]
+uses: [source.stripe]
+see_also: [metric.arr, query.fct-arr-daily]
 tags: [finance, tax, billing]
 ---
 

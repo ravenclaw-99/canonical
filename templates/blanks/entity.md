@@ -7,7 +7,7 @@ status: draft
 updated: YYYY-MM-DD
 grain: 
 primary_key: 
-depends_on: []
+uses: []            # [source.x, ...] required
 tags: []
 ---
 

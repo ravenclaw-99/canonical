@@ -7,7 +7,7 @@ status: reviewed
 updated: 2026-09-18
 question: Do annual-plan customers retain better than monthly, controlling for size and cohort?
 confidence: high
-depends_on: [metric.logo-churn-rate, metric.net-revenue-retention, entity.subscription]
+uses: [metric.logo-churn-rate, metric.net-revenue-retention, entity.subscription, metric.cohort-retention]
 tags: [retention, pricing]
 ---
 

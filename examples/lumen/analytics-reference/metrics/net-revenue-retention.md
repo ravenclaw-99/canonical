@@ -8,8 +8,12 @@ updated: 2026-10-19
 unit: percent
 grain: trailing 12 months, company
 direction: up_is_good
-implementation: analytics.fct_nrr_monthly
-depends_on: [metric.arr, entity.customer, query.fct-nrr-monthly]
+computed_by: [query.fct-nrr-monthly]
+derived_from: [metric.arr]
+uses: [entity.customer]
+tables: [analytics.fct_nrr_monthly]
+cites: [source.salesforce]
+see_also: [query.fct-arr-daily]
 tags: [revenue, retention, board]
 ---
 

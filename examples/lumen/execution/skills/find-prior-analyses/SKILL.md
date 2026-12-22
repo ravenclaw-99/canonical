@@ -41,4 +41,4 @@ Then list the searches you ran, so the user can see what was covered.
 ## Rules
 - Don't quote private channels or personal drives unless the user added them.
 - Never present a found number as current. Give its date.
-- **Write back what you find.** If a good analysis lives only in Slack, Drive, or GitHub, offer to save it as a draft analysis in `analytics-reference/history/analyses/` (use the blank analysis template), linking the original. That's how the knowledge base catches up with the work people already did.
+- **Write back what you find.** If a good analysis lives only in Slack, Drive, or GitHub, offer to save it as a draft analysis in `analytics-reference/history/analyses/` through [[skill.process-documentation]] (blank analysis template, typed edges, `kb.py check` at zero errors), linking the original. That's how the knowledge base catches up with the work people already did.
