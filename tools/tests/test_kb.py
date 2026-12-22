@@ -219,7 +219,7 @@ class Warnings(Scratch):
         root = self.kb({"analytics-reference/data/entities/customer.md": legacy, **bare,
                         **self.edit("analytics-reference/metrics/arr.md", "cites: [source.stripe]\n", "")})
         errors, warnings = kinds(root)
-        self.assertNotIn("undeclared_link", errors)
+        self.assertEqual(errors, set())
         self.assertIn("undeclared_link", warnings)
 
     def test_edge_to_deprecated_node(self):
