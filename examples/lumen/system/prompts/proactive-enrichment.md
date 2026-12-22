@@ -22,7 +22,7 @@
 ## Procedure
 1. Collect signals from each source. For each signal, search the knowledge base for what it affects.
 2. Throw out signals that are already reflected, or that don't change any analytical fact.
-3. For each remaining signal, propose the smallest correct change: name the target artifact, the exact edit, and the evidence link.
+3. For each remaining signal, propose the smallest correct change: name the target artifact, the exact edit (a new node comes with its typed edges, per `execution/skills/process-documentation/SKILL.md`), and the evidence link.
 4. Group the proposals by target artifact so the owners can review them in one pass.
 
 ## Output

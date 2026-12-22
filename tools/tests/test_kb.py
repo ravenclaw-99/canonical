@@ -137,6 +137,10 @@ class NodeRule(Scratch):
         named.update(extra)
         self.assertNotIn("unlinked_attachment", kinds(self.kb(named))[1])
 
+    def test_skill_without_frontmatter_is_an_error(self):  # review: main reported this case
+        root = self.kb({"execution/skills/answer/SKILL.md": "Steps with no frontmatter.\n"})
+        self.assertIn("missing_field", kinds(root)[0])
+
     def test_missing_field(self):
         root = self.kb(self.edit("analytics-reference/metrics/arr.md", "owner: finance\n", ""))
         self.assertIn("missing_field", kinds(root)[0])
@@ -265,6 +269,17 @@ Computed by [[query.fct-arr]]. See also [[metric.sibling]].
         text = (root / "analytics-reference/metrics/arr.md").read_text()
         self.assertNotIn("computed_by", text)
         self.assertIn("uses: [query.fct-arr, entity.customer]", text)
+
+
+    def test_migrate_keeps_computed_by_for_the_query_that_builds_the_implementation_table(self):  # review: NRR case
+        query = FILES["analytics-reference/data/certified-queries/fct-arr.md"]
+        legacy = self.LEGACY.replace("implementation: query.fct-arr", "implementation: analytics.fct_arr")
+        root = self.kb({"analytics-reference/metrics/arr.md": legacy})
+        kb.migrate(root)
+        text = (root / "analytics-reference/metrics/arr.md").read_text()
+        self.assertIn("computed_by: [query.fct-arr]", text)
+        self.assertIn("tables: [analytics.fct_arr]", text)
+        self.assertIn("warehouse_object: analytics.fct_arr", query)
 
 
 class SqlTables(Scratch):

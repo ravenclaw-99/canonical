@@ -14,7 +14,7 @@ Every Markdown file under `analytics-reference/` and `execution/` is a node: fro
 ## Steps
 
 1. **Search before you write.** Load `index.json` (or run `python3 <tools>/kb.py index .`) and search titles, ids and `question` fields. Prefer an existing node: add a caveat, a history line or an edge to it instead of creating a second node for the same thing.
-2. **Split the source into one node per thing.** One metric, one query, one source, one entity, one analysis or one decision per file. Pick the type from the table below; copy a sibling node of that type, or Canonical's blank for it (`templates/blanks/<type>.md` in the Canonical repository). Put it where its type belongs (`analytics-reference/metrics/`, `.../history/analyses/` and so on).
+2. **Split the source into one node per thing.** One metric, one query, one source, one entity, one analysis or one decision per file. Pick its type from: `source`, `register`, `tooling` (the systems and records), `entity`, `query`, `metric`, `model`, `framework`, `analysis`, `decision`. Copy a sibling node of that type, or Canonical's blank for it (`templates/blanks/<type>.md` in the Canonical repository). Put it where its type belongs (`analytics-reference/metrics/`, `.../history/analyses/` and so on).
 3. **Write the frontmatter.** New nodes start as `status: draft`. Give the file an `id` of the form `<type>.<slug>`.
 4. **Write each edge as a relation**, never as a bare link:
 

@@ -200,7 +200,7 @@ def scan(root: Path) -> list[tuple[Path, str, Doc | None, Finding | None]]:
                     doc = parse_file(path, skill=role == "skill")
                 except ValueError as exc:
                     problem = Finding("not_a_node", where, f"frontmatter does not parse: {exc}")
-                if role == "skill" and doc and not (doc.meta.get("name") and doc.meta.get("description")):
+                if role == "skill" and problem is None and not (doc and doc.meta.get("name") and doc.meta.get("description")):
                     doc, problem = None, Finding("missing_field", where, "skill needs 'name' and 'description' frontmatter")
             out.append((path, role, doc, problem))
     return out
@@ -403,7 +403,9 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
             target = by_id.get(dep)
             if dep == a.meta.get("implementation"):
                 continue  # becomes computed_by below
-            verb = MIGRATE_PAIRS.get((a.type, target.type), "uses") if target else "uses"
+            builds_impl = a.type == "metric" and target and target.type == "query" \
+                and target.meta.get("warehouse_object") == a.meta.get("implementation")
+            verb = "computed_by" if builds_impl else MIGRATE_PAIRS.get((a.type, target.type), "uses") if target else "uses"
             new.setdefault(verb, []).append(dep)
         impl = a.meta.get("implementation")
         if impl:
