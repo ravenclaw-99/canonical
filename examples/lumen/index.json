@@ -1085,13 +1085,13 @@
     },
     {
       "from": "metric.cohort-retention",
-      "verb": "computed_by",
-      "to": "query.fct-arr-daily"
+      "verb": "uses",
+      "to": "entity.customer"
     },
     {
       "from": "metric.cohort-retention",
       "verb": "uses",
-      "to": "entity.customer"
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "metric.cohort-retention",

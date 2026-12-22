@@ -106,7 +106,7 @@ def main() -> int:
             findings.append(Finding(
                 "medium", "near_duplicate", f"{rel(root, d1)} ↔ {rel(root, d2)}",
                 f"Near-duplicate passages ({score:.0%} overlap)",
-                f"Keep the text in `{keep.id}` (more fundamental) and replace it in `{other.id}` with a link: [[{keep.id}]].",
+                f"Keep the text in `{keep.id}` (more fundamental) and replace it in `{other.id}` with a link: [[{keep.id}]], and add {keep.id} to its frontmatter (`uses`, or `see_also`).",
                 [f"`{rel(root, d1)}`: “{p1[:180]}”", f"`{rel(root, d2)}`: “{p2[:180]}”"],
             ))
 

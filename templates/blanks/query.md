@@ -9,10 +9,8 @@ certified_by:
 certified_on: YYYY-MM-DD
 certified_sha: 
 warehouse_object: 
-reads: []           # [source.x] raw data it reads; required, or list `tables`
-derived_from: []    # [query.x] queries it is built from
-uses: []            # [entity.x, ...]
-tables: []          # [schema.table] every table its SQL reads
+reads: []
+tables: []
 tags: [certified]
 ---
 

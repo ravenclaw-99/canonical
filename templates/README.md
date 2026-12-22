@@ -8,7 +8,7 @@ cd ~/my-kb
 python3 /path/to/this-repo/tools/kb.py check .
 ```
 
-It starts empty, so the first check reports `0 artifacts · 0 errors`. Then follow the first 30 days in [docs/07-adoption.md](../docs/07-adoption.md).
+It starts with one node, the `process-documentation` skill, so the first check reports `1 nodes and skills · 0 errors`. Then follow the first 30 days in [docs/07-adoption.md](../docs/07-adoption.md).
 
 ```
 AGENTS.md               Ground rules any AI agent reads first. Fill in the <placeholders>
@@ -25,6 +25,6 @@ blanks/                 Blank artifacts to copy. The checker ignores this folder
 1. Copy the matching blank from `blanks/` into the right folder, for example `blanks/metric.md` → `analytics-reference/metrics/arr.md`.
 2. Fill in the frontmatter: `id` (`<type>.<slug>`, like `metric.arr`), `title`, a real `owner` (or `unowned`, honestly), `status: draft`, and today's date in `updated`.
 3. Write the body sections. Link other artifacts with `[[id]]` instead of repeating what they say.
-4. Run `kb.py check`. It flags missing fields, broken links, and artifacts that nothing links to.
+4. Declare every `[[link]]` as an edge in the frontmatter (see the relations in [docs/03](../docs/03-analytics-reference.md#the-graph-standard)), then run `kb.py check`. It flags plain files, missing fields, links with no edge, and artifacts that nothing links to. The `process-documentation` skill does steps 1-4 for an agent.
 
 The artifact format is described in [docs/03-analytics-reference.md](../docs/03-analytics-reference.md), and skills and tooling in [docs/04-execution.md](../docs/04-execution.md). For a filled-in example of every type, see [examples/lumen/](../examples/lumen/).

@@ -16,9 +16,9 @@ lumen/
     product/                     Engagement event → product concept mapping
     history/                     Analyses and decisions, with review dates
   execution/
-    skills/                      Eight playbooks: forecast comparison, metric questions, month-end flux,
+    skills/                      Nine playbooks: forecast comparison, metric questions, month-end flux,
                                  board prep, finding prior analyses, dashboards, Airflow DAGs,
-                                 reviewing check findings
+                                 reviewing check findings, processing documentation
     tooling/                     Warehouse, planning tool, Sheets, HTML dashboards, workspace search, Airflow
   system/                        The five checks: jobs, prompts, config, reports, review history
 ```

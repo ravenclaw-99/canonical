@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Canonical tool: validate, index and migrate a knowledge base.
 
 Usage:
@@ -88,7 +89,6 @@ REQUIRED_EDGES = {
 }
 # depends_on pair -> relation, used by migrate; every other pair is `uses`.
 MIGRATE_PAIRS = {
-    ("metric", "query"): "computed_by",
     ("metric", "metric"): "derived_from",
     ("query", "query"): "derived_from",
     ("metric", "source"): "reads",
@@ -98,6 +98,8 @@ MIGRATE_PAIRS = {
 WIKI_LINK = re.compile(r"\[\[([a-z]+\.[a-z0-9\-]+)\]\]")
 NODE_ID = re.compile(r"^(?:%s|skill)\.[a-z0-9\-]+$" % "|".join(RANK))
 SQL_TABLE = re.compile(r"(?:from|join)\s+([a-z0-9_]+\.[a-z0-9_]+)", re.I)
+# `from` that does not name a table: extract(year from a.b), substring(x from a.b), x is distinct from a.b
+NOT_A_TABLE = re.compile(r"\b(?:extract|substring|trim|overlay)\s*\([^()]*\)|\bdistinct\s+from\s+[a-z0-9_.]+", re.I)
 STALE_DRAFT_DAYS = 30
 SQL_BLOCK = re.compile(r"```sql\n(.*?)```", re.S)
 MIN_MENTION_TITLE = 5
@@ -175,8 +177,9 @@ def parse_file(path: Path, skill: bool = False) -> Doc | None:
     return Doc(path, meta, text[end + 4 :], skill=skill)
 
 
-def classify(root: Path) -> list[tuple[Path, str]]:
-    """Every file under the scanned folders with its role: node, skill, readme, skill_file or attachment."""
+def scan(root: Path) -> list[tuple[Path, str, Doc | None, Finding | None]]:
+    """Walk the scanned folders once: (path, role, parsed doc, problem). Role is node, skill, readme,
+    skill_file or attachment. A Markdown node with no frontmatter has no doc and no problem: check reports it."""
     out = []
     for top in SCAN_DIRS:
         for path in sorted(p for p in (root / top).rglob("*") if p.is_file() and not p.name.startswith(".")):
@@ -190,30 +193,27 @@ def classify(root: Path) -> list[tuple[Path, str]]:
                 role = "attachment"
             else:
                 role = "readme" if path.name == "README.md" else "node"
-            out.append((path, role))
+            doc = problem = None
+            if role in ("node", "skill"):
+                where = str(path.relative_to(root))
+                try:
+                    doc = parse_file(path, skill=role == "skill")
+                except ValueError as exc:
+                    problem = Finding("not_a_node", where, f"frontmatter does not parse: {exc}")
+                if role == "skill" and doc and not (doc.meta.get("name") and doc.meta.get("description")):
+                    doc, problem = None, Finding("missing_field", where, "skill needs 'name' and 'description' frontmatter")
+            out.append((path, role, doc, problem))
     return out
 
 
-def load(root: Path) -> tuple[list[Doc], list[Doc], list[Finding]]:
-    """(nodes, skills, problems). A Markdown file with no frontmatter is reported by check, not here."""
+def load(root: Path, entries=None) -> tuple[list[Doc], list[Doc], list[Finding]]:
+    """(nodes, skills, problems)."""
     artifacts, skills, errors = [], [], []
-    for path, role in classify(root):
-        if role not in ("node", "skill"):
-            continue
-        where = str(path.relative_to(root))
-        try:
-            doc = parse_file(path, skill=role == "skill")
-        except ValueError as exc:
-            errors.append(Finding("not_a_node", where, f"frontmatter does not parse: {exc}"))
-            continue
-        if doc is None:
-            continue
-        if role == "node":
-            artifacts.append(doc)
-        elif not doc.meta.get("name") or not doc.meta.get("description"):
-            errors.append(Finding("missing_field", where, "skill needs 'name' and 'description' frontmatter"))
-        else:
-            skills.append(doc)
+    for path, role, doc, problem in entries or scan(root):
+        if problem:
+            errors.append(problem)
+        elif doc:
+            (skills if role == "skill" else artifacts).append(doc)
     return artifacts, skills, errors
 
 
@@ -238,28 +238,28 @@ def parse_date(value) -> dt.date | None:
 def sql_tables(body: str) -> list[str]:
     found: list[str] = []
     for block in SQL_BLOCK.findall(body):
-        for name in SQL_TABLE.findall(block):
+        for name in SQL_TABLE.findall(NOT_A_TABLE.sub(" ", block)):
             if name.lower() not in found:
                 found.append(name.lower())
     return found
 
 
 def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int]:
-    artifacts, skills, errors = load(root)
+    entries = scan(root)
+    artifacts, skills, errors = load(root, entries)
     warnings: list[Finding] = []
     nodes = artifacts + skills
     by_id: dict[str, Doc] = {}
     rel = lambda d: str(d.path.relative_to(root))  # noqa: E731
 
-    for path, role in classify(root):
-        where = str(path.relative_to(root))
-        if role == "node" and parse_or_none(path) is None:
-            errors.append(Finding("not_a_node", where,
-                                  "plain Markdown: every file here is a node, so it needs frontmatter (see docs/03-analytics-reference.md)"))
     mentioned = "\n".join(d.body for d in nodes)
-    for path, role in classify(root):
-        if role == "attachment" and path.name not in mentioned:
-            warnings.append(Finding("unlinked_attachment", str(path.relative_to(root)),
+    for path, role, doc, problem in entries:
+        where = str(path.relative_to(root))
+        if role == "node" and doc is None and problem is None:
+            errors.append(Finding("not_a_node", where,
+                                  "plain Markdown: every file here is a node, so it needs frontmatter"))
+        elif role == "attachment" and path.name not in mentioned:
+            warnings.append(Finding("unlinked_attachment", where,
                                     "no node mentions this file; name it in the node it belongs to"))
 
     for a in artifacts:
@@ -287,7 +287,7 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
         by_id.setdefault(sk.id, sk)
 
     inbound: dict[str, int] = {i: 0 for i in by_id}
-    declared: set[frozenset] = set()
+    declared = {frozenset((a.id, t)) for a in nodes for _, t in a.edges()}  # an edge in either file declares a link
     for a in nodes:
         old = [k for k in LEGACY_KEYS if a.meta.get(k)]
         if old:
@@ -298,7 +298,6 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
                 errors.append(Finding("broken_edge", rel(a), f"{verb} '{target}' does not exist"))
                 continue
             inbound[target] += 1
-            declared.add(frozenset((a.id, target)))
             allowed = VERBS.get(verb)
             if allowed is not None and not a.skill and dest.type not in allowed.get(a.type, ()):
                 where_ok = f"a {a.type} may only target {sorted(allowed[a.type])} with {verb}" if a.type in allowed \
@@ -313,7 +312,7 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
                 errors.append(Finding("broken_edge", rel(a), f"broken link [[{link}]]"))
             elif link != a.id:
                 inbound[link] += 1
-                if not a.skill and frozenset((a.id, link)) not in declared and not edge_either_way(by_id, a, link):
+                if not a.skill and frozenset((a.id, link)) not in declared:
                     errors.append(Finding("undeclared_link", rel(a), f"[[{link}]] is linked in the text but no edge declares it"))
 
     for a in artifacts:
@@ -328,12 +327,18 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
                 if table not in declared_tables:
                     errors.append(Finding("sql_edge_missing", rel(a), f"the SQL reads {table} but 'tables' does not list it"))
 
-    titles = {a.id: str(a.meta.get("title")) for a in artifacts if len(str(a.meta.get("title") or "")) > MIN_MENTION_TITLE}
+    by_title: dict[str, list[str]] = {}
     for a in artifacts:
-        for other, title in titles.items():
-            if other != a.id and re.search(r"\b" + re.escape(title) + r"\b", a.body) \
-                    and frozenset((a.id, other)) not in declared:
-                warnings.append(Finding("unlinked_mention", rel(a), f"names '{title}' but no edge connects them to {other}"))
+        title = str(a.meta.get("title") or "")
+        if len(title) > MIN_MENTION_TITLE:
+            by_title.setdefault(title, []).append(a.id)
+    if by_title:
+        names = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in sorted(by_title, key=len, reverse=True)) + r")\b")
+        for a in artifacts:
+            for title in sorted(set(names.findall(a.body))):
+                for other in by_title[title]:
+                    if other != a.id and frozenset((a.id, other)) not in declared:
+                        warnings.append(Finding("unlinked_mention", rel(a), f"names '{title}' but no edge connects them to {other}"))
 
     reviewed = {t for a in artifacts for v, t in a.edges() if v == "reviews"}
     for a in artifacts:
@@ -367,18 +372,6 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
     return errors, warnings, len(nodes)
 
 
-def parse_or_none(path: Path):
-    try:
-        return parse_file(path)
-    except ValueError:
-        return True  # reported by load() as a parse problem
-
-
-def edge_either_way(by_id: dict[str, Doc], doc: Doc, other_id: str) -> bool:
-    other = by_id.get(other_id)
-    return bool(other) and doc.id in other.edge_targets()
-
-
 def build_index(root: Path) -> dict:
     artifacts, skills, errors = load(root)
     if errors:
@@ -398,7 +391,7 @@ def build_index(root: Path) -> dict:
 def migrate(root: Path) -> tuple[list[str], list[str]]:
     """Rewrite depends_on and implementation as typed edges, by the node types they join.
     Returns (files changed, body links that no edge covers: a person types those)."""
-    artifacts, skills, errors = load(root)
+    artifacts, skills, _ = load(root)
     by_id = {d.id: d for d in artifacts + skills}
     changed: list[str] = []
     for a in artifacts:
@@ -408,6 +401,8 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
         new: dict[str, list[str]] = {}
         for dep in a.list_field("depends_on"):
             target = by_id.get(dep)
+            if dep == a.meta.get("implementation"):
+                continue  # becomes computed_by below
             verb = MIGRATE_PAIRS.get((a.type, target.type), "uses") if target else "uses"
             new.setdefault(verb, []).append(dep)
         impl = a.meta.get("implementation")

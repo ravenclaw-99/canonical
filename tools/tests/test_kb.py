@@ -203,7 +203,8 @@ class RequiredEdges(Scratch):
 
 class Warnings(Scratch):
     def test_depends_on_warns_and_still_counts_as_an_edge(self):  # spec: warn for one release
-        root = self.kb(self.edit("analytics-reference/data/entities/customer.md", "uses: [source.stripe]", "depends_on: [source.stripe]"))
+        legacy = FILES["analytics-reference/data/entities/customer.md"].replace("uses: [source.stripe]", "depends_on: [source.stripe]")
+        root = self.kb({"analytics-reference/data/entities/customer.md": legacy + "Built on [[source.stripe]].\n"})
         errors, warnings = kinds(root)
         self.assertEqual(errors, set())
         self.assertIn("depends_on", warnings)
@@ -255,6 +256,59 @@ Computed by [[query.fct-arr]]. See also [[metric.sibling]].
         root = self.kb({"analytics-reference/metrics/arr.md": legacy})
         kb.migrate(root)
         self.assertIn("tables: [analytics.fct_arr]", (root / "analytics-reference/metrics/arr.md").read_text())
+
+
+    def test_migrate_does_not_make_a_merely_depended_on_query_the_computing_query(self):  # review: cohort-retention
+        legacy = self.LEGACY.replace("implementation: query.fct-arr", "implementation: analytics.fct_cohort")
+        root = self.kb({"analytics-reference/metrics/arr.md": legacy})
+        kb.migrate(root)
+        text = (root / "analytics-reference/metrics/arr.md").read_text()
+        self.assertNotIn("computed_by", text)
+        self.assertIn("uses: [query.fct-arr, entity.customer]", text)
+
+
+class SqlTables(Scratch):
+    def sql(self, statement):
+        return self.kb(self.edit("analytics-reference/data/certified-queries/fct-arr.md",
+                                 "select * from analytics.subscriptions", statement))
+
+    def test_from_inside_extract_and_distinct_from_are_not_tables(self):  # review: SQL false positives
+        root = self.sql("select extract(year from s.created_at), a is distinct from b.c\n"
+                        "from analytics.subscriptions s")
+        self.assertEqual(kinds(root)[0] - {"missing_field"}, set())
+        self.assertEqual(kb.sql_tables("```sql\nselect extract(year from s.d), x is not distinct from b.c "
+                                       "from analytics.subscriptions join raw.discounts on 1=1\n```"),
+                         ["analytics.subscriptions", "raw.discounts"])
+
+
+class Blanks(unittest.TestCase):
+    def test_a_copied_blank_passes_the_node_rule(self):  # review: blanks with # comments broke broken_edge
+        for blank in sorted((ROOT / "templates/blanks").glob("*.md")):
+            text = blank.read_text()
+            node_type = blank.stem
+            body = text.replace("SLUG", "x").replace("YYYY-MM-SLUG", "2026-12-x").replace("YYYY-MM-DD", "2026-12-01")
+            body = "\n".join(line + " x" if line.endswith(": ") else line for line in body.split("\n"))
+            root = Path(tempfile.mkdtemp())
+            self.addCleanup(shutil.rmtree, root)
+            folder = root / "execution/tooling" if node_type == "tooling" else root / "analytics-reference" / node_type
+            folder.mkdir(parents=True)
+            (folder / f"{node_type}.md").write_text(body)
+            errors, _, _ = kb.check(root, TODAY)
+            self.assertEqual({f.kind for f in errors} & {"not_a_node", "unknown_verb", "broken_edge", "bad_target"}, set(),
+                             blank.name)
+
+
+class LoadDocs(unittest.TestCase):
+    def test_parse_error_reaches_the_user_as_a_message_not_a_crash(self):  # review: TypeError in load_docs
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        (root / "analytics-reference").mkdir()
+        (root / "analytics-reference/bad.md").write_text("---\nid metric.x\n---\n")
+        sys.path.insert(0, str(ROOT / "tools/checks"))
+        import common
+        with self.assertRaises(SystemExit) as raised:
+            common.load_docs(root)
+        self.assertIn("bad.md", str(raised.exception))
 
 
 class Index(Scratch):

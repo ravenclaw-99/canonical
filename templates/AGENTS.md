@@ -11,7 +11,7 @@ You are working with <Company>'s analytics knowledge base. <One or two sentences
 | `execution/tooling/` | How to use each connected system (<warehouse>, <planning tool>, <spreadsheets>) | **Read** it before calling that system's MCP |
 | `system/` | Production jobs, prompts, and automated checks | Don't modify it from an analysis session |
 
-Each artifact has frontmatter with an `id` (for example `metric.arr`). Every Markdown file under `analytics-reference/` and `execution/` is a node: no file enters without frontmatter. Its relations to other nodes are frontmatter keys (`computed_by`, `reads`, `derived_from`, `cites`, `changes`, `reviews`, `uses`, `see_also`, plus a `tables` list), and text links to them as `[[id]]`, each backed by one of those edges. To add or change knowledge, follow `execution/skills/process-documentation/`, and finish with `python3 tools/kb.py check .` at zero errors. If `index.json` exists, load it first: it's the whole graph.
+Each artifact has frontmatter with an `id` (for example `metric.arr`). Every Markdown file under `analytics-reference/` and `execution/` is a node: no file enters without frontmatter, every relation between nodes is a typed edge in frontmatter, and every `[[id]]` link has one behind it. To add or change knowledge, follow `execution/skills/process-documentation/`, and finish with `python3 <tools>/kb.py check .` at zero errors. If `index.json` exists, load it first: it's the whole graph.
 
 ## Ground rules
 

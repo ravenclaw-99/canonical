@@ -46,6 +46,6 @@ Semantic layers (dbt metrics, LookML, Cube, and others) are excellent, and Canon
 - **models** of how metrics drive each other
 - **analyses and decisions**, the reasoning that consumes the metrics
 
-Think of the semantic layer as the compiler and Canonical as the documentation, the design history, and the lab notebook, all in one graph. A metric artifact can point at its semantic-layer object or certified query through its `implementation` field (see [03 — Analytics reference](03-analytics-reference.md)).
+Think of the semantic layer as the compiler and Canonical as the documentation, the design history, and the lab notebook, all in one graph. A metric artifact can point at its semantic-layer object or certified query through its `computed_by` or `tables` edge (see [03 — Analytics reference](03-analytics-reference.md)).
 
 Next: [02 — Architecture](02-architecture.md)

@@ -47,7 +47,7 @@ Each artifact is one Markdown file with frontmatter. The reference tool parses a
 | `owner` | yes | Person or team accountable. Use `unowned` honestly instead of guessing |
 | `status` | yes | `draft` · `reviewed` · `deprecated` |
 | `updated` | yes | ISO date of the last meaningful change |
-| edges | by type | Relations to other nodes: `computed_by`, `reads`, `derived_from`, `cites`, `changes`, `reviews`, `uses`, `see_also`, plus a `tables` list (see [The graph standard](#the-graph-standard)) |
+| edges | by type | Typed relations to other nodes, and a `tables` list (see [The graph standard](#the-graph-standard)) |
 | `tags` | no | Free-form |
 
 ### Types
@@ -81,8 +81,7 @@ flowchart LR
   Q -- reads --> S[source.stripe]
   M -- cites --> S
   M -- uses --> E[entity.subscription]
-  D[decision.2026-10-annual-plan-discount] -- changes --> M
-  A[analysis.2026-09-churn-by-cohort] -- reviews --> D
+  A[analysis.2026-07-usage-alerts-review] -- reviews --> D[decision.2026-04-usage-alerts]
 ```
 
 What ARR's file looks like:
