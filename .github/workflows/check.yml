@@ -14,11 +14,11 @@ jobs:
         run: python3 -m unittest discover -s tools/tests
       - name: the check refuses a plain file and a wrong relation
         run: |
-          if python3 tools/kb.py check tools/tests/fixtures/bad-kb > fixture.out; then
+          if python3 tools/kb.py check tools/tests/fixtures/bad-kb > "$RUNNER_TEMP/fixture.out"; then
             echo "kb.py check let the bad fixture through"; exit 1
           fi
-          cat fixture.out
-          for kind in not_a_node unknown_verb bad_target; do grep -q "^error *$kind" fixture.out || { echo "missing $kind"; exit 1; }; done
+          cat "$RUNNER_TEMP/fixture.out"
+          for kind in not_a_node unknown_verb bad_target; do grep -q "^error *$kind" "$RUNNER_TEMP/fixture.out" || { echo "missing $kind"; exit 1; }; done
       - name: job scripts parse
         run: for f in examples/lumen/system/jobs/*.sh examples/lumen/system/fixtures/*.sh; do bash -n "$f"; done
       - name: run deterministic system checks on the example
