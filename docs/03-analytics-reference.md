@@ -142,7 +142,7 @@ Everyone, human or agent, adds knowledge through the [`process-documentation`](.
 
 ### Upgrading a knowledge base that uses `depends_on`
 
-`depends_on` and `implementation` still work for one release, with a `depends_on` warning on each file. `python3 tools/kb.py migrate <kb_root>` rewrites them by the node types they join (a metric's `implementation` becomes `computed_by`, or `tables` when it names a table) and lists the `[[links]]` it can't type for a person to type. Plain Markdown files under the two folders, and body links with no edge, are errors from the first run.
+`depends_on` and `implementation` still work for one release, with a `depends_on` warning on each file. `python3 tools/kb.py migrate <kb_root>` rewrites them by the node types they join (a metric's `implementation` becomes `computed_by`, or `tables` when it names a table) and lists the `[[links]]` it can't type for a person to type. Plain Markdown files under the two folders are errors from the first run. A body link with no edge is a warning while any file in the base still holds `depends_on` or `implementation`, and an error once none does.
 
 ## Certification
 
@@ -160,7 +160,7 @@ A certified query is the **only** sanctioned way to compute its metric. Certifyi
   - `broken_edge`: an edge or `[[link]]` to a node that doesn't exist (including inside skills).
   - `missing_edge`: a required edge absent.
   - `level`: a dependency pointing up a level.
-  - `undeclared_link`: a `[[link]]` in the text with no edge in either file.
+  - `undeclared_link`: a `[[link]]` in the text with no edge in either file (a warning while any file still holds `depends_on` or `implementation`).
   - `sql_edge_missing`: a table in a query's SQL that its `tables` list lacks.
 - **Warnings:** `depends_on` (the deprecated keys, for one release), `deprecated_target`, `unlinked_mention` (another node's title, over five characters, named in the text with no edge), `unlinked_attachment`, unowned artifacts, drafts older than 30 days, certified queries whose SQL changed since certification, decisions past their review date, nodes nothing links to.
 

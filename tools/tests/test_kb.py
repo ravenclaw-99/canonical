@@ -213,6 +213,15 @@ class Warnings(Scratch):
         self.assertEqual(errors, set())
         self.assertIn("depends_on", warnings)
 
+    def test_unmigrated_base_with_a_bare_link_passes_with_a_warning(self):  # plan: existing bases keep passing
+        legacy = FILES["analytics-reference/data/entities/customer.md"].replace("uses: [source.stripe]", "depends_on: [source.stripe]")
+        bare = self.edit("analytics-reference/data/sources/stripe.md", "Known issue", "See [[metric.arr]]. Known issue")
+        root = self.kb({"analytics-reference/data/entities/customer.md": legacy, **bare,
+                        **self.edit("analytics-reference/metrics/arr.md", "cites: [source.stripe]\n", "")})
+        errors, warnings = kinds(root)
+        self.assertNotIn("undeclared_link", errors)
+        self.assertIn("undeclared_link", warnings)
+
     def test_edge_to_deprecated_node(self):
         root = self.kb(self.edit("analytics-reference/data/sources/stripe.md", "status: reviewed", "status: deprecated"))
         self.assertIn("deprecated_target", kinds(root)[1])

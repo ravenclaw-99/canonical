@@ -287,6 +287,9 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
         by_id.setdefault(sk.id, sk)
 
     inbound: dict[str, int] = {i: 0 for i in by_id}
+    # While any node still holds depends_on or implementation the base has not migrated: bare links warn for
+    # that release, so an existing base keeps passing. They become errors once the last legacy key is gone.
+    unmigrated_base = any(a.meta.get(k) for a in artifacts for k in LEGACY_KEYS)
     declared = {frozenset((a.id, t)) for a in nodes for _, t in a.edges()}  # an edge in either file declares a link
     for a in nodes:
         old = [k for k in LEGACY_KEYS if a.meta.get(k)]
@@ -313,7 +316,8 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
             elif link != a.id:
                 inbound[link] += 1
                 if not a.skill and frozenset((a.id, link)) not in declared:
-                    errors.append(Finding("undeclared_link", rel(a), f"[[{link}]] is linked in the text but no edge declares it"))
+                    (warnings if unmigrated_base else errors).append(
+                        Finding("undeclared_link", rel(a), f"[[{link}]] is linked in the text but no edge declares it"))
 
     for a in artifacts:
         legacy = any(a.meta.get(k) for k in LEGACY_KEYS)
