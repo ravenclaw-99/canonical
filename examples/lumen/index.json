@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "nodes": [
     {
       "id": "query.fct-arr-daily",
@@ -355,7 +355,8 @@
       "grain": "quarterly, company",
       "direction": "down_is_good",
       "tables": [
-        "analytics.fct_arr_daily"
+        "analytics.stg_stripe__subscriptions_daily",
+        "raw_stripe.discounts"
       ],
       "tags": [
         "efficiency"
@@ -1082,6 +1083,11 @@
       "from": "metric.cac-payback",
       "verb": "derived_from",
       "to": "metric.arr"
+    },
+    {
+      "from": "metric.cac-payback",
+      "verb": "uses",
+      "to": "query.fct-arr-daily"
     },
     {
       "from": "metric.cohort-retention",
