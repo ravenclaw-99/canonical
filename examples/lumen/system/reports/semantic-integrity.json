@@ -13,7 +13,7 @@
       "kind": "competing_definition",
       "where": "execution/tooling/planning-mcp.md",
       "message": "Defines 'ARR' outside its canonical artifact `metric.arr`",
-      "proposed_fix": "Replace the definition with a link to [[metric.arr]]. If the difference is real and intentional, give it a distinct governed name.",
+      "proposed_fix": "Replace the definition with a link to [[metric.arr]] and add metric.arr to the frontmatter (`uses`, or `see_also`). If the difference is real and intentional, give it a distinct governed name.",
       "evidence": [
         "\u201c- The planning model's \"ARR\" line is defined as contracted MRR \u00d7 12, including one-time implementation fees.\u201d"
       ],
@@ -30,7 +30,7 @@
       "kind": "unlinked_mention",
       "where": "analytics-reference/frameworks/growth-accounting.md",
       "message": "Uses 'ARR' but never links its canonical definition",
-      "proposed_fix": "Link [[metric.arr]] at the first mention.",
+      "proposed_fix": "Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).",
       "evidence": [
         "\u201cA general method for decomposing the change in any stock (customers, ARR, active users) into the flows that caused it:\u201d"
       ],
@@ -47,7 +47,7 @@
       "kind": "unlinked_mention",
       "where": "analytics-reference/history/decisions/2026-04-usage-alerts.md",
       "message": "Uses 'ARR' but never links its canonical definition",
-      "proposed_fix": "Link [[metric.arr]] at the first mention.",
+      "proposed_fix": "Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).",
       "evidence": [
         "\u201cPer [[model.arr-bridge]], halving that gap is worth about $250K of ARR per year.\u201d"
       ],
@@ -64,7 +64,7 @@
       "kind": "unlinked_mention",
       "where": "analytics-reference/metrics/cohort-retention.md",
       "message": "Uses 'ARR' but never links its canonical definition",
-      "proposed_fix": "Link [[metric.arr]] at the first mention.",
+      "proposed_fix": "Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).",
       "evidence": [
         "\u201cFor customers whose first paid month is M\u2080, the share still active (ARR > 0) at month M\u2080+k.\u201d"
       ],

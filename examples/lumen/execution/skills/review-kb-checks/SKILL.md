@@ -11,7 +11,7 @@ The scheduled checks post a summary to Slack with a code for each finding. This 
 - **Which findings**: one or more codes (e.g. `SCH-3eb1e7`), a check name, "all open", or a pull request the scheduled run opened (a `kb-checks/<check>-<date>` branch). The default is all open findings, highest severity first.
 - **Reviewer name**: who is deciding. Ask once if you don't know.
 
-In the commands below, `canonical` is the Canonical runtime: `python3 <tools>/runtime/cli.py`. In this example it's `python3 ../../tools/runtime/cli.py`, run from the knowledge-base root. Write it out in full, or define `canonical() { python3 ../../tools/runtime/cli.py "$@"; }` first.
+In the commands below, `canonical` is the Canonical runtime: `python3 <tools>/runtime/cli.py`, run from the knowledge-base root. `<tools>` is where Canonical's `tools/` folder lives: `.canonical/tools` in most knowledge bases, `../../tools` in Canonical's own Lumen example. Write it out in full, or define `canonical() { python3 <tools>/runtime/cli.py "$@"; }` first.
 
 ## Steps
 

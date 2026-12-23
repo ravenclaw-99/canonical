@@ -43,6 +43,12 @@ DEFAULT_ACTION = {
     "missing_column": ("accept", "medium"),
     "undocumented_column": ("refine", "high"),
     "no_key_tables": ("refine", "high"),
+    "no_catalog": ("refine", "high"),
+    # The graph standard (tools/kb.py check), reported by schema integrity. A person supplies the answer.
+    **{kind: ("refine", "high") for kind in (
+        "not_a_node", "missing_field", "unknown_verb", "bad_target", "broken_edge", "missing_edge", "level",
+        "undeclared_link", "sql_edge_missing", "certification", "owner", "review_overdue", "review_missing",
+        "stale_draft", "deprecated_target", "unlinked_attachment")},
     "competing_definition": ("refine", "high"),
     "unlinked_mention": ("accept", "high"),
     "missing_canonical": ("refine", "high"),
@@ -65,7 +71,9 @@ def load_config(root: Path) -> dict:
 def load_docs(root: Path) -> list[kb.Doc]:
     artifacts, skills, errors = kb.load(root)
     if errors:
-        raise SystemExit("knowledge base has parse errors; run tools/kb.py check first:\n  " + "\n  ".join(map(str, errors)))
+        # One bad page must not stop the check for every other page. Schema integrity reports each of these.
+        print("skipping pages that don't parse (schema-integrity reports them):\n  " + "\n  ".join(map(str, errors)),
+              file=sys.stderr)
     return artifacts + skills
 
 

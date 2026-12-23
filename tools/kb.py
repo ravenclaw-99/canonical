@@ -50,13 +50,15 @@ TYPE_REQUIRED = {
     "register": ["system"],
     "tooling": ["system"],
     "entity": ["grain", "primary_key"],
-    "query": ["certified_by", "certified_on", "warehouse_object"],
+    "query": ["warehouse_object"],
     "metric": ["unit", "grain"],
     "model": ["kind"],
     "framework": [],
     "analysis": ["question", "confidence"],
     "decision": ["decided_on", "review_on", "outcome"],
 }
+# Required once a person has signed the node off. A draft query leaves them empty: only its owner certifies it.
+REVIEWED_REQUIRED = {"query": ["certified_by", "certified_on"]}
 ENUMS = {
     "status": {"draft", "reviewed", "deprecated"},
     "confidence": {"low", "medium", "high"},
@@ -265,7 +267,8 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
     for a in artifacts:
         if a.type not in RANK:
             errors.append(Finding("missing_field", rel(a), f"unknown type '{a.type}' (expected one of {sorted(RANK)})"))
-        for key in COMMON_REQUIRED + TYPE_REQUIRED.get(a.type, []):
+        signed_off = REVIEWED_REQUIRED.get(a.type, []) if a.meta.get("status") != "draft" else []
+        for key in COMMON_REQUIRED + TYPE_REQUIRED.get(a.type, []) + signed_off:
             if not a.meta.get(key):
                 errors.append(Finding("missing_field", rel(a), f"missing required field '{key}'"))
         if a.id and a.type and not a.id.startswith(f"{a.type}."):
@@ -351,7 +354,12 @@ def check(root: Path, today: dt.date) -> tuple[list[Finding], list[Finding], int
         updated = parse_date(a.meta.get("updated"))
         if a.meta.get("status") == "draft" and updated and (today - updated).days > STALE_DRAFT_DAYS:
             warnings.append(Finding("stale_draft", rel(a), f"draft for {(today - updated).days} days; review or delete it"))
-        if a.type == "query":
+        if a.type == "metric":
+            for verb, target in a.edges():
+                if verb == "computed_by" and target in by_id and by_id[target].meta.get("status") == "draft":
+                    warnings.append(Finding("certification", rel(a), f"computed_by '{target}', which is a draft: "
+                                                                     "not certified yet"))
+        if a.type == "query" and (a.meta.get("status") != "draft" or a.meta.get("certified_by")):
             certified = parse_date(a.meta.get("certified_on"))
             if certified and updated and updated > certified:
                 warnings.append(Finding("certification", rel(a), f"changed after certification ({certified}); re-certify"))

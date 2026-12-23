@@ -16,7 +16,7 @@ Each artifact has frontmatter with an `id` (for example `metric.arr`). Every Mar
 ## Ground rules
 
 1. **Use governed definitions.** Metrics come from `analytics-reference/metrics/`. Never invent or substitute a definition. If one doesn't exist, say so and propose a `draft`.
-2. **Use certified queries** for governed metrics (`analytics-reference/data/certified-queries/`). Don't write fresh SQL for a number that already has a certified query.
+2. **Use the certified query when a metric has one** (its `computed_by`, in `analytics-reference/data/certified-queries/`) instead of writing fresh SQL. Not every metric needs one: without it, compute the metric from its Formula and `tables`, and show the SQL.
 3. **Cite artifact ids** for every number, definition, and claim.
 4. **Read the caveats and known issues** of everything you touch before you answer.
 5. **Check `analytics-reference/history/`** for prior work before starting new analysis.

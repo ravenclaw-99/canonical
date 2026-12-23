@@ -12,9 +12,9 @@ Each run starts Claude Code headless (`claude -p`) in a fresh, empty temporary f
               points at AGENTS.md, which is how a team would wire it up
 
 The model, prompt, tools, and data are identical. The only tools allowed are reading files and
-running query.py. No web, no MCP servers, no writes. Transcripts are saved to demo/transcripts/ as
+running query.py. No web, no MCP servers, no writes. Answers are saved to demo/answers/ as
 compact JSON (each step with its time offset) for the site's replay. Raw event streams go to
-demo/.runs/ (ignored by Git); `--from-raw` rebuilds the transcripts from them.
+demo/.runs/ (ignored by Git); `--from-raw` rebuilds the answers from them.
 
 Needs the `claude` CLI, signed in. Each run uses your account's model usage.
 """
@@ -39,7 +39,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 KB = ROOT / "examples" / "lumen"
 WAREHOUSE = HERE / "warehouse"
-OUT = HERE / "transcripts"
+OUT = HERE / "answers"
 RAW = HERE / ".runs"
 
 ALLOWED = ["Bash(python3 query.py:*)", "Read", "Glob", "Grep", "Bash(ls:*)"]
@@ -106,7 +106,7 @@ LOCAL_USER = re.compile(r"\b" + re.escape(getpass.getuser()) + r"\b")
 
 
 def scrub(text: str) -> str:
-    """Keep the recorder's machine out of published transcripts: scratch paths and the local username (ls -l shows it)."""
+    """Keep the recorder's machine out of published answers: scratch paths and the local username (ls -l shows it)."""
     return LOCAL_USER.sub("analyst", TEMP_PATH.sub("<scratch file>", text))
 
 
@@ -242,7 +242,7 @@ def condense(path: Path, model: str) -> Path:
     """Add the short version of a recorded answer, written by the same model from its full answer alone.
 
     The model sees only the answer text: no tools, no warehouse, no knowledge base. It can shorten the
-    answer but has nothing to correct it with. The full answer stays in the transcript."""
+    answer but has nothing to correct it with. The full answer stays in the same file."""
     run = json.loads(path.read_text())
     prompt = CONDENSE.format(asker=run["asker"], question=run["question"], answer=run["answer"])
     with tempfile.TemporaryDirectory() as ws:
@@ -286,7 +286,7 @@ def record(q: dict, side: str, prompt_t: str, model: str, key: dict) -> Path:
 
 
 def from_raw(q: dict, side: str, key: dict) -> Path:
-    """Rebuild a transcript from its saved event stream, without running anything."""
+    """Rebuild an answer file from its saved event stream, without running anything."""
     p = RAW / f"{q['id']}.{side}.jsonl"
     events = [(e["t"], e["event"]) for e in map(json.loads, p.read_text().splitlines())]
     day = dt.date.fromtimestamp(p.stat().st_mtime).isoformat()
@@ -298,7 +298,7 @@ def main() -> int:
     ap.add_argument("questions", nargs="*", help="question ids (default: all)")
     ap.add_argument("--side", choices=["with", "without", "both"], default="both")
     ap.add_argument("--model", default="claude-opus-5-5")
-    ap.add_argument("--from-raw", action="store_true", help="rebuild transcripts from demo/.runs/ without re-running")
+    ap.add_argument("--from-raw", action="store_true", help="rebuild answers from demo/.runs/ without re-running")
     ap.add_argument("--condense", action="store_true", help="add a short version of each saved answer (the full one is kept)")
     a = ap.parse_args()
     if a.condense:

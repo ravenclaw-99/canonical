@@ -25,7 +25,7 @@ import kb
 
 FULL_READ_TOKENS = 100_000
 GROUP_TOKENS = 50_000
-MATCHES = 10  # BM25 hits per changed passage; 30 reached 77% of planted pairs at 64x for 56% of a full read
+MATCHES = 10  # BM25 hits per changed passage; more finds more loosely reworded copies, and costs more to read
 CHARS_PER_TOKEN = 4
 DEPENDENCY_EDGES = set(kb.VERBS) - kb.NON_DEPENDENCY
 WORD = re.compile(r"[a-z0-9]{3,}")

@@ -9,7 +9,7 @@ lumen/
     metrics/                     ARR, NRR, logo churn, cohort retention, D7 retention, trial-to-paid, …
     data/sources/                Stripe, product events, and their known issues
     data/entities/               Customer, subscription: grain and joins
-    data/certified-queries/      SQL certified as a source of truth
+    data/certified-queries/      SQL its owner has reconciled and certified
     models/                      ARR bridge, operating-model build notes
     frameworks/                  Horizontal methods: growth accounting, mix shift, LMDI, cohort methods
     finance/                     Vendor register, AP/AR conventions, expense tracking

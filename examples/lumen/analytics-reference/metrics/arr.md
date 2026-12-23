@@ -9,9 +9,8 @@ unit: usd
 grain: daily snapshot, company
 direction: up_is_good
 computed_by: [query.fct-arr-daily]
-reads: [source.salesforce]
 uses: [entity.subscription, entity.customer]
-cites: [source.stripe]
+cites: [source.stripe, source.salesforce]
 tags: [revenue, board]
 ---
 

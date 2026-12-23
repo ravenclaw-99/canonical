@@ -8,7 +8,7 @@ _Run 2026-11-28 · 1 high · 0 medium · 3 low._
 
 - **Where:** `execution/tooling/planning-mcp.md`
 - **Kind:** `competing_definition`
-- **Proposed fix:** Replace the definition with a link to [[metric.arr]]. If the difference is real and intentional, give it a distinct governed name.
+- **Proposed fix:** Replace the definition with a link to [[metric.arr]] and add metric.arr to the frontmatter (`uses`, or `see_also`). If the difference is real and intentional, give it a distinct governed name.
 - **Recommended action:** **refine** (high confidence)
 - **Evidence:**
   - “- The planning model's "ARR" line is defined as contracted MRR × 12, including one-time implementation fees.”
@@ -17,7 +17,7 @@ _Run 2026-11-28 · 1 high · 0 medium · 3 low._
 
 - **Where:** `analytics-reference/frameworks/growth-accounting.md`
 - **Kind:** `unlinked_mention`
-- **Proposed fix:** Link [[metric.arr]] at the first mention.
+- **Proposed fix:** Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).
 - **Recommended action:** **accept** (high confidence)
 - **Evidence:**
   - “A general method for decomposing the change in any stock (customers, ARR, active users) into the flows that caused it:”
@@ -26,7 +26,7 @@ _Run 2026-11-28 · 1 high · 0 medium · 3 low._
 
 - **Where:** `analytics-reference/history/decisions/2026-04-usage-alerts.md`
 - **Kind:** `unlinked_mention`
-- **Proposed fix:** Link [[metric.arr]] at the first mention.
+- **Proposed fix:** Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).
 - **Recommended action:** **accept** (high confidence)
 - **Evidence:**
   - “Per [[model.arr-bridge]], halving that gap is worth about $250K of ARR per year.”
@@ -35,7 +35,7 @@ _Run 2026-11-28 · 1 high · 0 medium · 3 low._
 
 - **Where:** `analytics-reference/metrics/cohort-retention.md`
 - **Kind:** `unlinked_mention`
-- **Proposed fix:** Link [[metric.arr]] at the first mention.
+- **Proposed fix:** Link [[metric.arr]] at the first mention and add metric.arr to the frontmatter (`uses`, or `see_also`).
 - **Recommended action:** **accept** (high confidence)
 - **Evidence:**
   - “For customers whose first paid month is M₀, the share still active (ARR > 0) at month M₀+k.”

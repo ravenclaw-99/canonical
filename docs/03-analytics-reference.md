@@ -9,7 +9,7 @@ Organize subfolders however suits your company. The checker finds artifacts at a
 | Folder | Contents | Example |
 |---|---|---|
 | `metrics/` | Governed definitions for every number that matters: revenue (ARR, NRR), retention (logo, cohort), funnel (signup → activated → paid), efficiency (CAC payback) | `metric.arr` |
-| `data/certified-queries/` | SQL that's been validated and **certified** as the source of truth for a metric | `query.fct-arr-daily` |
+| `data/certified-queries/` | SQL that's been validated and **certified** for a metric | `query.fct-arr-daily` |
 | `data/sources/` | Every system of record, what it's authoritative for, and its **known issues** | `source.stripe` |
 | `data/entities/` | Business objects and their grain: customer, subscription, user, workspace | `entity.customer` |
 | `models/` | How metrics connect: ARR bridges, driver trees, how the financial model is built | `model.arr-bridge`, `model.operating-model` |
@@ -28,6 +28,22 @@ A framework artifact records how *your* company applies a general method, so eve
 | Mix shift | Did a blended rate move because the segments changed, or because their weights did? | `framework.mix-shift` |
 | LMDI (Logarithmic Mean Divisia Index) | How much of a change came from each of several multiplied factors (volume, mix, intensity, price), summing exactly with no residual? | `framework.lmdi` |
 | Cohort methods | Are newer customers behaving differently, or did something happen this month? | `framework.cohort-methods` |
+
+### The key-tables register
+
+One register lists the tables that matter most, and every column in them. The daily check compares it with the warehouse, so its layout is fixed: a `### schema.table` heading per table, then one row per column, with the column name in backticks.
+
+```markdown
+### analytics.fct_arr_daily
+One row per customer per day.
+
+| Column | Description |
+|---|---|
+| `snapshot_date` | Day of the snapshot (UTC) |
+| `arr_usd` | ARR in USD, net of discounts |
+```
+
+Any other layout is reported as `no_key_tables`, because the check can't read it. Start from `templates/blanks/key-tables.md`, and put its id in `system/config.json` → `key_tables_register`.
 
 ### Model build notes
 
@@ -60,7 +76,7 @@ Types are ordered from fundamental to derived. A node may only depend on (`uses`
 | 0 | `register` | `system` | What this is · the register table · Rules |
 | 0 | `tooling` | `system` | Connection · What works · Gotchas (lives in `execution/tooling/`) |
 | 1 | `entity` | `grain`, `primary_key` | Definition · Identifiers across sources · Edge cases |
-| 2 | `query` | `certified_by`, `certified_on`, `warehouse_object` (and `certified_sha`, below) | What it returns · SQL · Validation |
+| 2 | `query` | `warehouse_object`, and once it's certified `certified_by`, `certified_on` and `certified_sha` (below) | What it returns · SQL · Validation |
 | 3 | `metric` | `unit`, `grain` | Definition · Formula · Caveats · History |
 | 4 | `model` | `kind` | Relationships · Assumptions · Sensitivities |
 | 4 | `framework` | none | What it is · When to use it · How we apply it · Pitfalls |
@@ -97,9 +113,8 @@ updated: 2026-10-19
 unit: usd
 grain: daily snapshot, company
 computed_by: [query.fct-arr-daily]
-reads: [source.salesforce]
 uses: [entity.subscription, entity.customer]
-cites: [source.stripe]
+cites: [source.stripe, source.salesforce]
 ---
 ```
 
@@ -125,7 +140,7 @@ Eight relations. Six apply only to certain node types, so the check can catch a 
 | `uses` | any other dependency, at the same or a lower level | any → any |
 | `see_also` | related, not a dependency | any → any |
 
-`tables: [schema.table]` lists the warehouse tables a node reads. A query lists every table in its SQL. A metric with no certified query yet lists the tables it is computed from. A skill's `[[links]]` count as `uses`.
+`tables: [schema.table]` lists the warehouse tables a node reads. A query lists every table in its SQL. A metric with no certified query lists the tables it is computed from. A skill's `[[links]]` count as `uses`.
 
 ### Required edges
 
@@ -146,11 +161,17 @@ Everyone, human or agent, adds knowledge through the [`process-documentation`](.
 
 ## Certification
 
-A certified query is the **only** sanctioned way to compute its metric. Certifying it means a named owner has reconciled it against an independent source (for example, ARR against the billing system's MRR report) and recorded the reconciliation under **Validation**. When you certify, record the SQL's fingerprint: `python3 tools/kb.py sql-hash <file>` prints it, and it goes in `certified_sha`. From then on the checker warns if the SQL changes at all, whether or not anyone bumped `updated`, until someone re-certifies it. It also warns when `updated` is later than `certified_on`, and when a query has no `certified_sha` yet.
+Certification is a stamp of validation, and it's optional. A metric is governed once its owner has reviewed the definition. Some metrics also point at a **certified query** in `computed_by`; the rest list the `tables` they're computed from. In Lumen, ARR and NRR have the stamp, and DAU, D7 retention, logo churn, cohort retention and trial-to-paid don't. It's most useful for the numbers that go to leadership and the board.
+
+When a metric has a certified query, use it instead of writing new SQL. Certifying a query means a named owner has reconciled it against an independent source (for example, ARR against the billing system's MRR report) and recorded the reconciliation under **Validation**. When you certify, record the SQL's fingerprint: `python3 tools/kb.py sql-hash <file>` prints it, and it goes in `certified_sha`. From then on the checker warns if the SQL changes at all, whether or not anyone bumped `updated`, until someone re-certifies it. It also warns when `updated` is later than `certified_on`, and when a query has no `certified_sha` yet.
+
+An agent can draft a query: `status: draft`, with the three `certified_*` fields left empty. The owner fills them in and sets `reviewed` when they certify it. If a metric's `computed_by` points at a draft, the checker warns.
 
 ## What the checker enforces
 
 `python3 tools/kb.py check <kb_root>`
+
+Run it before you open a pull request; the `process-documentation` skill does. It isn't set up to block pull requests. The daily schema-integrity check runs the same rules and turns every error, and the warnings marked † below, into a finding with a code, so a problem that gets merged is reported the next morning.
 
 - **Errors:**
   - `not_a_node`: a Markdown file without frontmatter, or frontmatter that doesn't parse.
@@ -162,6 +183,6 @@ A certified query is the **only** sanctioned way to compute its metric. Certifyi
   - `level`: a dependency pointing up a level.
   - `undeclared_link`: a `[[link]]` in the text with no edge in either file (a warning while any file still holds `depends_on` or `implementation`).
   - `sql_edge_missing`: a table in a query's SQL that its `tables` list lacks.
-- **Warnings:** `depends_on` (the deprecated keys, for one release), `deprecated_target`, `unlinked_mention` (another node's title, over five characters, named in the text with no edge), `unlinked_attachment`, unowned artifacts, drafts older than 30 days, certified queries whose SQL changed since certification, decisions past their review date, nodes nothing links to.
+- **Warnings:** `depends_on` (the deprecated keys, for one release), `deprecated_target`†, `unlinked_mention` (another node's title, over five characters, named in the text with no edge), `unlinked_attachment`†, `owner`† (unowned artifacts), `stale_draft`† (drafts older than 30 days), `certification`† (SQL changed since certification, or a metric computed by a draft query), `review_overdue`† (decisions past their review date), `review_missing`† (a decision with an outcome and no review analysis), `orphan` (nodes nothing links to).
 
 Next: [04 — Execution](04-execution.md)

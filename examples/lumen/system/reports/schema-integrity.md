@@ -1,6 +1,6 @@
 # Schema integrity report
 
-_Run 2026-11-28 · 2 high · 2 medium · 0 low._
+_Run 2026-11-28 · 2 high · 3 medium · 1 low._
 
 > **Human in the loop.** Nothing here has been changed. For each finding: **accept** the proposed fix, **reject** it (with a reason), or **refine** it (say what to change and the agent re-proposes). To act, run the `review-kb-checks` skill in your LLM tool and give it a finding's code.
 
@@ -21,19 +21,37 @@ _Run 2026-11-28 · 2 high · 2 medium · 0 low._
 - **Recommended action:** **refine** (high confidence)
 - **Evidence:**
   - referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:11`
-  - referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:17`
-  - referenced at `analytics-reference/metrics/net-revenue-retention.md:11`
+  - referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:20`
+  - referenced at `analytics-reference/metrics/net-revenue-retention.md:14`
 
-### 3. `SCH-04c433` [medium] Key table column `analytics.fct_arr_daily.plan_tier` exists in the warehouse but isn't documented anywhere
+### 3. `SCH-36a9e9` [medium] `analytics-reference/metrics/cac-payback.md`: no owner (owner: unowned)
+
+- **Where:** `analytics-reference/metrics/cac-payback.md`
+- **Kind:** `owner`
+- **Proposed fix:** Name the person or team accountable for it.
+- **Recommended action:** **refine** (high confidence)
+- **Evidence:**
+  - `analytics-reference/metrics/cac-payback.md`: no owner (owner: unowned)
+
+### 4. `SCH-04c433` [medium] Key table column `analytics.fct_arr_daily.plan_tier` exists in the warehouse but isn't documented anywhere
 
 - **Where:** `analytics.fct_arr_daily.plan_tier`
 - **Kind:** `undocumented_column`
 - **Proposed fix:** Add a row for `plan_tier` under `### analytics.fct_arr_daily` in `analytics-reference/data/key-tables.md`, with a description.
 - **Recommended action:** **refine** (high confidence)
 
-### 4. `SCH-12a282` [medium] Key table column `analytics.fct_signup_funnel.trial_start_ts` exists in the warehouse but isn't documented anywhere
+### 5. `SCH-12a282` [medium] Key table column `analytics.fct_signup_funnel.trial_start_ts` exists in the warehouse but isn't documented anywhere
 
 - **Where:** `analytics.fct_signup_funnel.trial_start_ts`
 - **Kind:** `undocumented_column`
 - **Proposed fix:** Add a row for `trial_start_ts` under `### analytics.fct_signup_funnel` in `analytics-reference/data/key-tables.md`, with a description.
 - **Recommended action:** **refine** (high confidence)
+
+### 6. `SCH-44f1e6` [low] `analytics-reference/metrics/cac-payback.md`: draft for 119 days; review or delete it
+
+- **Where:** `analytics-reference/metrics/cac-payback.md`
+- **Kind:** `stale_draft`
+- **Proposed fix:** Its owner reviews it, or deletes it.
+- **Recommended action:** **refine** (high confidence)
+- **Evidence:**
+  - `analytics-reference/metrics/cac-payback.md`: draft for 119 days; review or delete it

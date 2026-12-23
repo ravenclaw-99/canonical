@@ -29,14 +29,14 @@ your-kb/
      ┌─────────────┴──┐      ┌─────────────────┐
      │     system     │      │    execution    │
      │ jobs · prompts │─────▶│ skills · tooling│ ──▶ answers, sheets,
-     │ automated      │ runs │                 │     forecasts, decks
+     │ automated      │checks│                 │     forecasts, decks
      │ checks         │      └─────────────────┘
      └────────────────┘
 ```
 
 - **Execution reads reference.** A skill like `compare-forecast-versions` doesn't define ARR. It links to `[[metric.arr]]` and `[[model.arr-bridge]]`. Change the definition once, and every skill that uses it inherits the change.
-- **System runs execution on a schedule.** The daily and weekly jobs are mostly skills that run without a person in the loop, using prompts kept in `system/prompts/`.
-- **System proposes; people write back.** Automated checks catch drift (a certified query edited without re-certification, a metric with no owner, a decision past its review date, a source whose data stopped matching) and propose a fix for each finding. The owner's review turns the accepted ones into a pull request, and a scheduled run can open that pull request itself for the fixes that apply exactly as written. Either way, a person merges. Analyses and decision reviews add new caveats and known issues.
+- **System checks both on a schedule.** The daily and weekly jobs run the five automated checks: Python code first, then an agent with a prompt kept in `system/prompts/`. They don't run your skills. To run a skill on a schedule, point your own scheduler at your agent.
+- **System proposes; people write back.** Automated checks catch drift (a certified query edited without re-certification, a metric with no owner, a decision past its review date, a table that was renamed) and propose a fix for each finding. The owner's review turns the accepted ones into a pull request, and a scheduled run can open that pull request itself for the fixes that apply exactly as written. Either way, a person merges. Analyses and decision reviews add new caveats and known issues.
 
 ## Why it's recursive
 

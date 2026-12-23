@@ -34,7 +34,7 @@ your-kb/
 
 | # | Check | Cadence | Catches |
 |---|---|---|---|
-| 1 | **Schema integrity** | daily | Tables and columns the knowledge base mentions that no longer exist; key-table columns nobody documented |
+| 1 | **Schema integrity** | daily | Tables and columns the knowledge base mentions that no longer exist; key-table columns nobody documented; broken links, missing owners, and queries edited after certification |
 | 2 | **Semantic integrity** | weekly | Two definitions of ARR; any part of the knowledge base that disagrees with another |
 | 3 | **Cohesion & redundancy** | weekly | Knowledge an agent can't find quickly; the same fact stored in three places |
 | 4 | **Proactive enrichment** | weekly | Merged PRs, launches, and decisions in Slack and decks that the knowledge base doesn't reflect yet |
@@ -46,14 +46,14 @@ The runtime is vendor-neutral: any scheduler, any sandbox, any agent CLI (fronti
 
 ### Why "recursive"
 
-Execution reads the reference. System runs execution on a schedule and checks the reference for drift. Every analysis and every decision review writes what it learned back into the reference: a new known issue, a sharper caveat, a corrected assumption. **The knowledge base gets more accurate the more it's used.** Most data stacks wear out over time. This one compounds.
+Execution reads the reference. System checks both on a schedule for drift. Every analysis and every decision review writes what it learned back into the reference: a new known issue, a sharper caveat, a corrected assumption. **The knowledge base gets more accurate the more it's used.** Most data stacks wear out over time. This one compounds.
 
 ## Principles
 
 1. **Plain text over platforms.** Markdown with frontmatter in Git. It works in Obsidian, any editor, and any LLM's context window.
 2. **Define once, reference everywhere.** Skills link to definitions. They never copy them.
-3. **Everything is a node.** Every Markdown file in `analytics-reference/` and `execution/` has frontmatter, and every relation is a typed edge. `kb.py check` refuses plain files and untyped links. Because every relation is a typed edge, `kb.py check` refuses plain files, untyped links and broken links, and renaming a node fails every page that still links to it, so the base stays coherent as pull requests land. See [docs/03](docs/03-analytics-reference.md#the-graph-standard).
-4. **Certified or it doesn't count.** A governed metric has an owner and a reconciled, certified query.
+3. **Everything is a node.** Every Markdown file in `analytics-reference/` and `execution/` has frontmatter, and every relation is a typed edge. So `kb.py check` can find plain files, untyped links, broken links, and every page that still links to a node you renamed. Pull requests aren't blocked on it: the daily check reports whatever got merged, so the base stays coherent. See [docs/03](docs/03-analytics-reference.md#the-graph-standard).
+4. **Certified is a stamp of validation.** A metric can point at a certified query: SQL its owner has reconciled against an independent source. Not every metric needs one.
 5. **Decisions are artifacts.** Log the expected outcome and a review date, then check.
 6. **Agents draft, humans certify.** AI proposes changes as pull requests. People approve them.
 
@@ -105,6 +105,7 @@ examples/lumen/             A worked example: a fictional B2B SaaS company
 tools/kb.py                 Validator + indexer (stdlib only)
 tools/checks/               Deterministic passes for checks 1–3
 tools/runtime/              Delivery, review ledger, learning loop, autonomy ladder
+demo/                       The same question asked with and without a knowledge base: a fake warehouse and recorded runs
 .github/workflows/          CI, plus a scheduled run of the checks (dry run by default; can open PRs)
 ```
 

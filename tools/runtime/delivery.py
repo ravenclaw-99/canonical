@@ -18,6 +18,7 @@ Otherwise it is printed and nothing leaves the machine.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import urllib.request
@@ -57,9 +58,13 @@ def report_link(check: str) -> str:
     return f"`{path}`"
 
 
-def render(root, check: str, top: int = 5, pr_url: str = "") -> str | None:
-    """The summary text for one check (Slack mrkdwn), or None if the check hasn't run."""
+def render(root, check: str, top: int = 5, pr_url: str = "", note: str = "") -> str | None:
+    """The summary text for one check (Slack mrkdwn), or None if the check hasn't run.
+    `note` says what went wrong in the run. If the run left no report from today, the note is the whole summary."""
     report = ledger.load_report(root, check)
+    today = dt.date.today().isoformat()
+    if note and (report is None or report.get("date") != today):
+        return f"*Knowledge-base check · {CHECK_TITLE.get(check, check)}* · {today}\n⚠️ {note}"
     if report is None:
         return None
     findings = report.get("findings", [])
@@ -81,8 +86,10 @@ def render(root, check: str, top: int = 5, pr_url: str = "") -> str | None:
         + (f", {hidden} hidden as previously rejected" if hidden else "")
         + ")",
     ]
+    if note:
+        lines.append(f"⚠️ {note}")
     if not findings:
-        lines.append("No findings. ✅")
+        lines.append("No findings. ✅" if not note else "No findings from the part that ran.")
     for f in findings[:top]:
         rec = f"→ *{f['recommended_action']}* ({f['confidence']})"
         if f["id"] in reviews:
@@ -117,7 +124,8 @@ def send_slack(text: str, webhook: str) -> None:
             raise SystemExit(f"Slack webhook returned HTTP {resp.status}")
 
 
-def deliver(root, checks: list[str], to: str = "stdout", send: bool = False, pr_url: str = "") -> int:
+def deliver(root, checks: list[str], to: str = "stdout", send: bool = False, pr_url: str = "",
+            note: str = "") -> int:
     webhook = os.environ.get(WEBHOOK_ENV, "")
     live = send and to == "slack" and bool(webhook)
     if to == "slack" and not live:
@@ -125,7 +133,7 @@ def deliver(root, checks: list[str], to: str = "stdout", send: bool = False, pr_
         print(f"[dry run: {why}; printing instead of posting to Slack]\n")
     sent = 0
     for check in checks:
-        text = render(root, check, pr_url=pr_url)
+        text = render(root, check, pr_url=pr_url, note=note)
         if text is None:
             continue
         if live:

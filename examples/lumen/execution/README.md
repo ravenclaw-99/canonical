@@ -10,7 +10,7 @@ Skills cite the analytics reference with `[[id]]` links, and `tools/kb.py check`
 | Skill | What it does |
 |---|---|
 | [`compare-forecast-versions`](skills/compare-forecast-versions/SKILL.md) | Diff the latest forecast against an earlier version and explain the deltas in a standard format |
-| [`answer-metric-question`](skills/answer-metric-question/SKILL.md) | Answer "what is our X?" using only certified definitions and queries |
+| [`answer-metric-question`](skills/answer-metric-question/SKILL.md) | Answer "what is our X?" from governed definitions, using certified queries where they exist |
 | [`month-end-flux`](skills/month-end-flux/SKILL.md) | Explain month-over-month P&L changes by category and vendor, timing effects separated |
 | [`board-prep-pivot`](skills/board-prep-pivot/SKILL.md) | Build the quarterly board tables from certified sources, reconciled to the last deck |
 | [`find-prior-analyses`](skills/find-prior-analyses/SKILL.md) | Find analysis someone already did, across the knowledge base, memory, Slack, Drive, and GitHub |

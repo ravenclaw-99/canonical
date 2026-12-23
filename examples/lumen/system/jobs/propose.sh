@@ -5,7 +5,7 @@
 #
 # Called by pipeline.sh --propose. Opt-in: it does nothing unless both of these are set:
 #   FIX_AGENT_CMD (or AGENT_CMD)  an agent that may edit files in the checkout, e.g.
-#                                 "claude -p --allowedTools Read,Grep,Glob,Edit,Write"
+#                                 "claude -p --allowedTools=Read,Grep,Glob,Edit,Write"
 #   CANONICAL_GH_TOKEN            a token that can push branches and open PRs (contents + pull-requests: write)
 #
 # What it guarantees:
@@ -15,7 +15,7 @@
 #   - `cli.py proposal-check` refuses the change set if it sets status: reviewed, touches a certification
 #     field, or changes anything outside analytics-reference/, execution/, system/reports/, the index,
 #     and the checks' watermark (system/state/last-run.json, committed so it moves forward when the PR merges).
-#   - `tools/kb.py check` must pass.
+#   - The fixes may not add a single `tools/kb.py check` error. Errors that were there before don't block them.
 #   - At most one open PR per check. If last run's PR is still open, it links that one instead.
 #   - It pushes a kb-checks/<check>-<date> branch and opens a PR against the base branch. A person merges.
 set -euo pipefail
@@ -55,19 +55,30 @@ undo() {  # put the knowledge base back the way it was; only the agent's edits a
   git clean -fdq -- "${KB_PATHS[@]}"
 }
 
+kb_errors() { { python3 "$TOOLS/kb.py" check . || true; } | grep '^error' | sort || true; }
+before="$(kb_errors)"
+
 agent_run "$FIX_AGENT" "$prompt" | "${CLI[@]}" ingest-fixes . "$CHECK" >&2 || { log "fix agent failed"; undo; exit 1; }
 if [[ -z "$(git status --porcelain -- "${KB_PATHS[@]}")" ]]; then
   log "the fix agent changed nothing; no pull request"
   exit 0
 fi
-python3 "$TOOLS/kb.py" check . >&2 || { log "the fixes break tools/kb.py check; discarding them"; undo; exit 1; }
-python3 "$TOOLS/kb.py" index . >/dev/null
+new_errors="$(comm -13 <(printf '%s\n' "$before") <(kb_errors))"
+if [[ -n "$new_errors" ]]; then
+  log "the fixes add tools/kb.py check errors; discarding them:"
+  echo "$new_errors" >&2
+  undo
+  exit 1
+fi
+python3 "$TOOLS/kb.py" index . >/dev/null || log "couldn't refresh the index; leaving it as it was"
 "${CLI[@]}" proposal-check . >&2 || { log "discarding the fixes"; undo; exit 1; }
 
 branch="kb-checks/$CHECK-$(date -u +%Y-%m-%d)"
 start="$(git rev-parse HEAD)"
 git switch -q -c "$branch"
-git add -- "${KB_PATHS[@]}" INDEX.md index.json system/reports/"$CHECK".* system/state/last-run.json
+ADD=("${KB_PATHS[@]}" system/reports/"$CHECK".*)
+for f in INDEX.md index.json system/state/last-run.json; do [[ -f "$f" ]] && ADD+=("$f"); done
+git add -- "${ADD[@]}"
 git -c user.name="${CANONICAL_GIT_NAME:-github-actions[bot]}" \
     -c user.email="${CANONICAL_GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
     commit -q -m "kb-checks: $CHECK fixes for review"
@@ -83,9 +94,11 @@ url="$(gh_ pr create --base "$BASE" --head "$branch" --body-file "$body" \
 rm -f "$body"
 
 # Back to where we started, so the next check proposes from the base branch, not from this one.
-# Keep this check's fresh reports in the working tree for the summary.
+# Keep this check's fresh reports in the working tree for the summary, and the watermark for the next run.
+KEEP=(system/reports/)
+[[ -f system/state/last-run.json ]] && KEEP+=(system/state/last-run.json)
 git switch -q --detach "$start"
-git checkout -q "$branch" -- system/reports/
-git reset -q -- system/reports/
+git checkout -q "$branch" -- "${KEEP[@]}"
+git reset -q -- "${KEEP[@]}"
 log "opened $url"
 echo "$url"

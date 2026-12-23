@@ -12,7 +12,7 @@ The business keeps moving. Every week, products launch, tables get deprecated, p
 
 | # | Check | Cadence | Kind | Question |
 |---|---|---|---|---|
-| 1 | Schema integrity | daily | deterministic | Is everything the knowledge base mentions still live? |
+| 1 | Schema integrity | daily | deterministic | Is everything the knowledge base mentions still live, and does it still hold together? |
 | 2 | Semantic integrity | weekly | deterministic + agent | Does the knowledge base agree with itself? |
 | 3 | Organizational cohesion & redundancy | weekly | deterministic + agent | Is it organized for fast retrieval, with no duplication? |
 | 4 | Proactive enrichment | weekly | agent | What changed in the business that the knowledge base is missing? |
@@ -28,7 +28,8 @@ The basic layer. Through the warehouse MCP or CLI, run one `information_schema` 
 
 - **Every table mentioned anywhere** in the knowledge base (references, certified queries, `tables` lists) still exists.
 - **Every column documented** for a key table still exists.
-- **Every column that exists** in a key table is documented somewhere. The key-tables register lists the tables where coverage must be complete.
+- **Every column that exists** in a key table is documented somewhere. The key-tables register lists the tables where coverage must be complete ([its format](03-analytics-reference.md#the-key-tables-register)).
+- **The graph still holds together.** Everything `kb.py check` finds that needs a person: broken links, plain files, missing owners, queries edited after certification, decisions past their review date, stale drafts. Nothing blocks a pull request, so this is where a problem that got merged shows up, with a code like any other finding.
 
 When a table or column has disappeared, the check suggests the likely rename (`fct_nrr_monthly` → `fct_nrr_monthly_v2`). It runs daily because schema drift breaks things immediately.
 
@@ -76,13 +77,13 @@ When several people keep working on a concept or task that isn't captured, it sc
 
 Checks 2 and 3 read the whole knowledge base. Under about 100k tokens (Lumen is about 25k) that stays the rule. A larger base is not split into chunks: a chunk reads as much as a full read, and a redundant pair split across two chunks is never compared. Instead each run, `tools/runtime/scope.py`:
 
-1. lists the pages changed since the commit recorded in `system/state/last-run.json` (`commits.<check>`, moved forward when the run's findings are ingested; no commit means a full read);
+1. lists the pages changed since the commit recorded in `system/state/last-run.json` (`commits.<check>`, moved forward when the run's findings are ingested; no commit, or one that isn't in the checkout, means a full read);
 2. for each changed passage, adds its context: for semantic integrity the typed dependents first (pages whose `uses`, `computed_by`, `reads`, `derived_from` or `cites` edge points at the changed page), then linked pages, then the pages across the whole base that best match the passage (BM25, 10 per passage);
 3. writes each group as prompt text of at most 50k tokens, and `run.sh` sends the groups as parallel calls.
 
 The deterministic scans in `tools/checks/` still read the whole base on every run and cost no model tokens. Thresholds live under `scope` in `system/config.json` (`full_read_tokens`, `group_tokens`, `search_matches`). A scoped run skips the findability test and the folder-structure review, which need the whole base.
 
-What this costs, measured on synthetic bases up to 64 times Lumen's size with 5% of pages changing a week: about 28% of a full read, and it puts a planted redundant pair in front of the model 96% of the time at 1 times Lumen's size, 85% at 8 times and 66% at 64 times. Close copies are found 93% of the time at 64 times; loosely reworded ones 40%. The full read stays the only complete check, so run it when you can afford it (delete `commits` from `last-run.json`).
+A scoped run costs much less than a full read, but it can miss a duplicate that is worded very differently. The full read is the only complete check, so run one now and then: set `CANONICAL_FULL_READ=true`, or tick *full_read* when you start the workflow by hand.
 
 ---
 
@@ -92,7 +93,7 @@ Every check writes `system/reports/<check>.md` (for people) and `.json` (for mac
 
 1. Each finding gets a stable **reference code** (`SCH-3eb1e7`) and a recommended action. A summary per check goes to Slack, where everyone can see it.
 2. When the knowledge-base owner is ready, they run the **`review-kb-checks` skill** in their own LLM tool. They talk each finding through, then **accept** it, **reject** it (with a reason), or **refine** it (say what to change, and the agent re-proposes).
-3. Accepted fixes and the decisions go into one pull request, gated by `tools/kb.py check`. Optionally, the scheduled run opens that pull request itself, with the fixes it can apply exactly as written, and the owner reviews it the same way. A person always merges.
+3. Accepted fixes and the decisions go into one pull request, opened once `tools/kb.py check` passes. Optionally, the scheduled run opens that pull request itself, with the fixes it can apply exactly as written, and the owner reviews it the same way. A person always merges.
 4. Every decision lands in the **review ledger**. Rejected findings stay hidden, reviewers' reasons become lessons the checks read, and recommendations are recalibrated toward what people actually decide.
 5. Once a *kind* of finding has a strong record (≥ 90% agreement over ≥ 20 reviews, for example "link the canonical definition at the first mention"), it's ready to **take off the training wheels**: the owner can switch it to auto-accept. Definition changes and certifications stay human-approved permanently.
 
@@ -107,7 +108,8 @@ system/jobs/pipeline.sh semantic-integrity
 system/jobs/pipeline.sh cohesion-redundancy
 AGENT_CMD=system/fixtures/fake-agent.sh FAKE_AGENT_REPLY=system/fixtures/agent-replies/proactive-enrichment.json \
   system/jobs/pipeline.sh proactive-enrichment                       # the agent half, with a canned reply instead of an LLM
-AGENT_CMD="claude -p" system/jobs/pipeline.sh proactive-enrichment   # for real: needs GitHub/Slack/Drive MCPs; any agent CLI works
+AGENT_CMD="claude -p --mcp-config=system/mcp.json --allowedTools=Read,Grep,Glob,mcp__github" \
+  system/jobs/pipeline.sh proactive-enrichment                       # for real: your MCP servers (docs/06); any agent CLI works
 python3 ../../tools/runtime/cli.py stats .                           # how often people agreed with the recommendations
 ```
 

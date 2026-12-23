@@ -10,18 +10,21 @@
 # Nothing is posted, nothing is pushed, no pull request is opened, and no LLM is called.
 #
 # Going live (all optional, all in Settings → Secrets and variables → Actions):
-#   variable AGENT_CMD         e.g. `claude -p --allowedTools Read,Grep,Glob`, `codex exec`, `llm -m <model>`.
+#   variable AGENT_CMD         e.g. `claude -p --allowedTools=Read,Grep,Glob`, `codex exec`, `llm -m <model>`.
 #                              Check and reviewer agents only read and print; the runtime writes the reports.
+#                              Checks 4-5 also need MCP servers: docs/06-runtime.md → "MCP servers in the scheduled run".
 #   variable AGENT_INSTALL     command that installs it, e.g. `npm i -g @anthropic-ai/claude-code`
 #   secret   ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY   whichever your agent needs
 #   secret   CANONICAL_SLACK_WEBHOOK_URL   a Slack incoming webhook for the channel
 #   variable CANONICAL_SEND    set to `true` to actually post (otherwise it stays a dry run)
-#   secret   WAREHOUSE_URL     read-only connection string, if you replace the fixture catalog below
+#   secret   WAREHOUSE_URL     read-only Postgres or Supabase connection string, for the schema-integrity catalog
+#   variable CATALOG_CMD       or, for any other warehouse, a command that prints the catalog (system/jobs/catalog.sh)
+#   secret   MCP_GITHUB_TOKEN  a read-only token for the GitHub MCP server, if your MCP config uses it
 #
 # Pull requests from the run (optional; docs/06-runtime.md → "Pull requests from the run"):
 #   variable CANONICAL_PROPOSE `true`: each run opens at most one PR per check with the fixes it can apply
 #                              exactly as written. A person reviews and merges it.
-#   variable FIX_AGENT_CMD     an agent that may edit files, e.g. `claude -p --allowedTools Read,Grep,Glob,Edit,Write`
+#   variable FIX_AGENT_CMD     an agent that may edit files, e.g. `claude -p --allowedTools=Read,Grep,Glob,Edit,Write`
 #   secret   CANONICAL_PR_TOKEN  optional: a fine-grained token or GitHub App token (contents + pull requests: write).
 #                              Without it, the workflow's own token is used. Then turn on "Allow GitHub Actions to
 #                              create and approve pull requests" (Settings → Actions → General), and note that PRs
@@ -49,6 +52,10 @@ on:
         default: false
       propose:
         description: "Open a pull request per check (also needs FIX_AGENT_CMD or AGENT_CMD)"
+        type: boolean
+        default: false
+      full_read:
+        description: "Large knowledge bases: read every page, not only the changed ones"
         type: boolean
         default: false
 
@@ -81,10 +88,14 @@ jobs:
       CANONICAL_SLACK_WEBHOOK_URL: ${{ secrets.CANONICAL_SLACK_WEBHOOK_URL }}
       CANONICAL_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       CANONICAL_BASE_BRANCH: ${{ github.event.repository.default_branch }}
+      CANONICAL_FULL_READ: ${{ inputs.full_read && 'true' || '' }}
+      MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false # only propose.sh pushes, with its own one-off credential
+          fetch-depth: 0 # a large base is scoped to the pages changed since the last run, which needs history
+          submodules: true # Canonical's tools/, if you added them as a submodule at .canonical/
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -101,15 +112,26 @@ jobs:
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
           echo "Running: $checks"
 
-      - name: Export the warehouse catalog
-        # The example uses a simulated catalog. For a real warehouse, run the one information_schema query in
-        # system/config.json → warehouse.catalog_query with a read-only role and write the same JSON shape.
-        # Supabase / Postgres, for example:
-        #   psql "$WAREHOUSE_URL" -At -c "select json_build_object('columns', json_agg(json_build_array(table_schema, table_name, column_name))) from (<catalog_query>) q" > system/state/catalog.json
-        run: cp system/fixtures/catalog.json system/state/catalog.json
+      - name: Pick up where the last run stopped
+        # The checks record what they have already read in system/state/last-run.json. A dry run commits nothing, so
+        # the file is carried from run to run in the Actions cache.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ vars.CANONICAL_KB_ROOT || 'examples/lumen' }}/system/state/last-run.json
+          key: kb-last-run-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kb-last-run-
 
-      - name: Install the agent (only if AGENT_CMD is set)
-        if: env.AGENT_CMD != ''
+      - name: Export the warehouse catalog
+        # Your warehouse if WAREHOUSE_URL or CATALOG_CMD is set, otherwise the example's simulated one. If this fails,
+        # the other checks still run and schema integrity reports that it couldn't see the warehouse.
+        continue-on-error: true
+        env:
+          WAREHOUSE_URL: ${{ secrets.WAREHOUSE_URL }}
+          CATALOG_CMD: ${{ vars.CATALOG_CMD }}
+        run: system/jobs/catalog.sh
+
+      - name: Install the agent (only if AGENT_CMD and AGENT_INSTALL are set)
+        if: env.AGENT_CMD != '' && vars.AGENT_INSTALL != ''
         run: ${{ vars.AGENT_INSTALL }}
 
       - name: Run checks → reviewer agent → pull request (optional) → summary
@@ -120,20 +142,35 @@ jobs:
           CANONICAL_GH_TOKEN: ${{ (inputs.propose || vars.CANONICAL_PROPOSE == 'true') && (secrets.CANONICAL_PR_TOKEN || github.token) || '' }}
         run: |
           source system/jobs/_env.sh
-          python3 "$TOOLS/kb.py" check .
+          # Problems in the knowledge base are findings, not a reason to stop: schema integrity reports them.
+          python3 "$TOOLS/kb.py" check . || echo "::warning::kb.py check found errors; schema-integrity reports each one"
+          failed=""
           for check in ${{ steps.pick.outputs.checks }}; do
             echo "::group::$check"
-            system/jobs/pipeline.sh "$check" $SEND $PROPOSE
+            system/jobs/pipeline.sh "$check" $SEND $PROPOSE || failed="$failed $check"
             echo "::endgroup::"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::something failed in:$failed (each summary says what)"
+            exit 1
+          fi
+
+      - name: Remember where this run stopped
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ vars.CANONICAL_KB_ROOT || 'examples/lumen' }}/system/state/last-run.json
+          key: kb-last-run-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Learning-loop status
+        if: ${{ !cancelled() }}
         run: |
           source system/jobs/_env.sh
           "${CLI[@]}" stats .
           "${CLI[@]}" autonomy .
 
       - name: Keep the reports
+        if: ${{ !cancelled() }}
         # Reviewers download these (the review-kb-checks skill does it with `gh run download`).
         # With pull requests on, each check's reports are also committed on its kb-checks/* branch.
         uses: actions/upload-artifact@v4

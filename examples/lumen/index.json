@@ -484,7 +484,7 @@
       "title": "Trial-to-Paid Conversion",
       "owner": "growth",
       "status": "reviewed",
-      "updated": "2026-08-05",
+      "updated": "2026-10-26",
       "unit": "percent",
       "grain": "weekly signup cohort",
       "direction": "up_is_good",
@@ -633,7 +633,7 @@
       "id": "skill.answer-metric-question",
       "type": "skill",
       "name": "answer-metric-question",
-      "description": "Answer a question about a business metric (\"what's our NRR?\", \"how many active customers?\") using only the governed definitions and certified queries in analytics-reference. Use for any quantitative question about Lumen's metrics.",
+      "description": "Answer a question about a business metric (\"what's our NRR?\", \"how many active customers?\") using the governed definitions in analytics-reference, and their certified queries where they exist. Use for any quantitative question about Lumen's metrics.",
       "path": "execution/skills/answer-metric-question/SKILL.md"
     },
     {
@@ -701,11 +701,6 @@
     },
     {
       "from": "query.fct-arr-daily",
-      "verb": "reads",
-      "to": "source.salesforce"
-    },
-    {
-      "from": "query.fct-arr-daily",
       "verb": "uses",
       "to": "entity.subscription"
     },
@@ -713,6 +708,11 @@
       "from": "query.fct-arr-daily",
       "verb": "uses",
       "to": "entity.customer"
+    },
+    {
+      "from": "query.fct-arr-daily",
+      "verb": "see_also",
+      "to": "source.salesforce"
     },
     {
       "from": "query.fct-nrr-monthly",
@@ -1061,13 +1061,13 @@
     },
     {
       "from": "metric.arr",
-      "verb": "reads",
-      "to": "source.salesforce"
+      "verb": "cites",
+      "to": "source.stripe"
     },
     {
       "from": "metric.arr",
       "verb": "cites",
-      "to": "source.stripe"
+      "to": "source.salesforce"
     },
     {
       "from": "metric.arr",

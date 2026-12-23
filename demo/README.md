@@ -1,8 +1,8 @@
 # Demo: the same question, with and without Canonical
 
 Two runs of the same model get the same question, the same prompt, and the same read-only warehouse.
-One of them also gets Lumen's knowledge base (`examples/lumen`). The transcripts feed the
-side-by-side replay on the Canonical page.
+One of them also gets Lumen's knowledge base (`examples/lumen`). The recorded answers
+are in `answers/` and feed the side-by-side on the [Canonical page](https://wheelbase-ai.com/canonical).
 
 ```bash
 python3 demo/warehouse/build.py      # build the fake warehouse (about 3 seconds, ignored by Git)
@@ -16,7 +16,7 @@ python3 demo/record.py --condense    # add each answer's short version, for the 
 | `warehouse/build.py` | Generates Lumen's warehouse from a fixed seed: Stripe, Salesforce, the planning export, NetSuite accounts payable, product events, and the modeled tables |
 | `warehouse/query.py` | Read-only SQL. Emulates `last_day`, `dateadd`, `datediff`, and `date_trunc`, so certified Snowflake SQL runs as written |
 | `questions.json` | The four questions, who asks each one, the shared prompt, and what each one tests |
-| `record.py` | Runs `claude -p` in a fresh temporary folder per side. It allows only file reads and `query.py`: no web, no MCP servers, no writes. Writes `transcripts/<question>.<side>.json` |
+| `record.py` | Runs `claude -p` in a fresh temporary folder per side. It allows only file reads and `query.py`: no web, no MCP servers, no writes. Writes `answers/<question>.<side>.json` |
 
 ## The four demos
 
@@ -38,9 +38,10 @@ capable model with full warehouse access has no way to know it.
   memo sources tax to where a customer's users work (from the order form), and billing ops holds
   exemption certificates. Both are in `register.sales-tax`. By billing address the list is 255
   customers and about **$112K** a year. By Lumen's rules it's 257 customers and about **$118K**,
-  and 22 customers differ: 7 exempt nonprofits and public bodies would be taxed, and 12 large
+  and 22 customers differ. 7 exempt nonprofits and public bodies would be taxed, and 12 large
   accounts billed out of state with users in Texas or New York would be missed (about $19K a year
-  of tax Lumen would owe without having collected it).
+  of tax Lumen would owe without having collected it). The other 3 are billed in Texas or New York but
+  have their users elsewhere, so they'd be taxed by mistake.
 - **Product / data science.** Lumen's activation definition needs a second person: 3+ workflow
   runs by 2+ users within 14 days, because a December 2025 analysis found solo trials almost never
   pay. The warehouse's `fct_signup_funnel.activated_at` is only the first run, and invites aren't
@@ -49,18 +50,10 @@ capable model with full warehouse access has no way to know it.
 
 `record.py --condense` adds a short version of each answer (`answer_short`) for the page. The same
 model writes it from the full answer alone, with no tools, data or knowledge base, and is told to
-keep every conclusion and number as stated, even ones it thinks are wrong. The full answer stays in
-the transcript, and the page shows it under "Full answer".
+keep every conclusion and number as stated, even ones it thinks are wrong. The full answer is
+kept beside it, and the page shows it under "Full answer".
 
 `record.py` computes the right answers from the certified queries and the generator's ground truth
-(`warehouse/build/facts.json`), and saves them as each transcript's `answer_key`.
-
-## Publishing to the site
-
-Copy the transcripts into the site repo, where the page picks them up at build time:
-
-```bash
-cp demo/transcripts/*.json ../site/src/data/demo/transcripts/
-```
+(`warehouse/build/facts.json`), and saves them in each file's `answer_key`.
 
 Lumen, its customers, and every number here are fictional.

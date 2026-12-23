@@ -23,6 +23,12 @@
     "level": 0,
     "votes": 14
   },
+  "proactive-enrichment/contract_terms": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
   "proactive-enrichment/definition_change": {
     "agreement": 1.0,
     "eligible": false,
@@ -36,6 +42,12 @@
     "votes": 2
   },
   "proactive-enrichment/product_launch": {
+    "agreement": 1.0,
+    "eligible": false,
+    "level": 0,
+    "votes": 1
+  },
+  "proactive-enrichment/tax_rule": {
     "agreement": 1.0,
     "eligible": false,
     "level": 0,
@@ -64,6 +76,18 @@
     "eligible": false,
     "level": 1,
     "votes": 6
+  },
+  "schema-integrity/owner": {
+    "agreement": null,
+    "eligible": false,
+    "level": 1,
+    "votes": 0
+  },
+  "schema-integrity/stale_draft": {
+    "agreement": null,
+    "eligible": false,
+    "level": 1,
+    "votes": 0
   },
   "schema-integrity/undocumented_column": {
     "agreement": 0.9090909090909091,
