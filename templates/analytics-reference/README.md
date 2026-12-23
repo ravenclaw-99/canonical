@@ -5,9 +5,10 @@ The content house: everything the company knows about its own numbers. Each subf
 | Folder | What goes there |
 |---|---|
 | `metrics/` | Governed metric definitions |
+| `data/key-tables.md` | The tables that matter most, and every column in them. Copy `blanks/key-tables.md`; the daily check reads it |
 | `data/sources/` | Systems of record and their known issues |
 | `data/entities/` | Business objects, their grain, and their joins |
-| `data/certified-queries/` | SQL certified as the source of truth for a metric |
+| `data/certified-queries/` | SQL a metric's owner has reconciled and certified (optional) |
 | `models/` | Revenue bridges, driver trees, operating-model build notes |
 | `frameworks/` | Horizontal methods: growth accounting, mix shift, LMDI, cohort methods |
 | `finance/` | Vendor register, AP/AR conventions, expense tracking |

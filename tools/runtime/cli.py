@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -66,9 +67,9 @@ def pct(x: float | None) -> str:
 # --- Delivery -------------------------------------------------------------------------------
 
 def cmd_notify(a) -> int:
-    import os
     to = a.to or os.environ.get("CANONICAL_DELIVERY", "stdout")
-    return delivery.deliver(a.kb, a.check or ledger.CHECKS, to=to, send=a.send, pr_url=a.pr or "")
+    return delivery.deliver(a.kb, a.check or ledger.CHECKS, to=to, send=a.send, pr_url=a.pr or "",
+                            note=a.note or "")
 
 
 # --- Review ---------------------------------------------------------------------------------
@@ -368,7 +369,8 @@ def _watermark(root: Path, check: str) -> str | None:
 
 def cmd_check_prompts(a) -> int:
     """Write the agent prompts for a check into a folder, one file per call, and say how many.
-    A small base, or one with no commit recorded yet, gets one prompt: the full read."""
+    A small base, or one with no usable commit recorded, gets one prompt: the full read. So does any base
+    when CANONICAL_FULL_READ is `true`."""
     cfg = json.loads((a.kb / "system" / "config.json").read_text(encoding="utf-8")).get("scope", {})
     full_read = cfg.get("full_read_tokens", scope.FULL_READ_TOKENS)
     group = cfg.get("group_tokens", scope.GROUP_TOKENS)
@@ -378,9 +380,14 @@ def cmd_check_prompts(a) -> int:
     for old in a.out.glob("*.md"):
         old.unlink()
     groups = None
-    if a.check in SCOPED_CHECKS and since and scope.base_tokens(a.kb) > full_read:
-        groups = scope.plan(a.kb, since, a.check, group - scope.tokens(base + SCOPED_NOTE),
-                            cfg.get("search_matches", scope.MATCHES))
+    forced = os.environ.get("CANONICAL_FULL_READ", "").lower() == "true"
+    if a.check in SCOPED_CHECKS and since and not forced and scope.base_tokens(a.kb) > full_read:
+        try:
+            groups = scope.plan(a.kb, since, a.check, group - scope.tokens(base + SCOPED_NOTE),
+                                cfg.get("search_matches", scope.MATCHES))
+        except subprocess.CalledProcessError:
+            print(f"note: commit {since[:10]} from system/state/last-run.json isn't in this checkout (a shallow clone, "
+                  "or rewritten history), so this run reads everything. In CI, check out with full history.", file=sys.stderr)
     if groups is None:
         (a.out / "1.md").write_text(base, encoding="utf-8")
         print("1 prompt: full read")
@@ -513,7 +520,7 @@ def _git(root: Path, *args: str) -> str:
 # anything outside the KB. last-run.json is the checks' own watermark, moved forward by the runtime.
 PROPOSAL_PATHS = ("analytics-reference/", "execution/", "system/reports/", "system/state/last-run.json",
                   "INDEX.md", "index.json")
-CERT_FIELD = re.compile(r"^[+-](certified_on|certified_by|certified_sha)\s*:")
+CERT_FIELD = re.compile(r"^[+-](certified_on|certified_by|certified_sha)\s*:\s*\S")  # an empty one certifies nothing
 
 
 def cmd_proposal_check(a) -> int:
@@ -618,6 +625,7 @@ def main() -> int:
     p.add_argument("--to", choices=["stdout", "slack"])
     p.add_argument("--send", action="store_true", help="actually post (also needs the webhook env var)")
     p.add_argument("--pr", help="link this pull request of proposed fixes in the summary")
+    p.add_argument("--note", help="what went wrong in the run, shown in the summary")
 
     p = add("findings", cmd_findings, "list findings awaiting review")
     p.add_argument("--check", choices=ledger.CHECKS)

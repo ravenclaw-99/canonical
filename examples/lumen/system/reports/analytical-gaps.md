@@ -29,18 +29,20 @@ _Run 2026-11-28 · 1 high · 2 medium · 0 low._
 
 - **Outreach:** Hi both: payback by channel came up 7 times in #ask-data in three weeks, and two numbers for paid search (19 and 14 months) are in use, one in the FY27 budget draft. Could finance own metric.cac-payback and pick the numerator (fully loaded or paid only)? Once that's settled, I'll add the channel split.
 
-### 2. `GAP-69e047` [medium] Five people asked why NRR jumped in October; the answer (annual renewals pulled forward by the new discount) exists only in a Slack thread.
+### 2. `GAP-69e047` [medium] Five people asked why NRR jumped in October. It didn't: the dashboard they read counts Launch Program free months, and Slack is passing around a different, wrong explanation.
 
 - **Where:** `analytics-reference/metrics/net-revenue-retention.md#history`
 - **Kind:** `knowledge_gap`
 - **Found by:** the agent pass
-- **Proposed fix:** Add to History in metric.net-revenue-retention: "2026-10: +2.1 points, mostly annual renewals pulled forward by [[decision.2026-10-annual-plan-discount]]. Expect part of it to reverse in 2027-Q1."
+- **Proposed fix:** Add to Caveats in metric.net-revenue-retention: "October 2026 did not jump. The certified query gives 102.7% for September and 102.5% for October. A dashboard built on `analytics.fct_arr_daily` shows 105.9% for October, because it counts Launch Program free months ([[source.salesforce]])."
 - **Recommended action:** **accept** (medium confidence)
 - **Evidence:**
   - #ask-data and #bizops, 2026-11-02 to 2026-11-19: the same question from the CEO, two AEs, BizOps, and board prep.
-  - #finance, 2026-11-04, the answer: "October NRR is +2.1 pts, and most of it is annual renewals that came early to get the 17% discount."
-- **Importance:** frequency: 2 · breadth: 3 · stakes: 3 · inconsistency: 1 · total: 9
-- **Outreach:** Finance: the October NRR question keeps coming back. OK to put your 11/4 answer in the NRR metric's history, linked to the annual-discount decision, so agents can answer it too?
+  - #finance, 2026-11-04, the answer people got: "October NRR is +3.2 pts, and most of it is annual renewals that came early to get the 17% discount."
+  - [[query.fct-nrr-monthly]], run for both months: 102.7% in September, 102.5% in October. The same calculation on `analytics.fct_arr_daily` gives 105.9% for October.
+  - metric.net-revenue-retention, Caveats: an NRR built from `analytics.fct_arr_daily` counts free months "and overstates expansion."
+- **Importance:** frequency: 2 · breadth: 3 · stakes: 3 · inconsistency: 3 · total: 11
+- **Outreach:** Finance: the October NRR question keeps coming back, and the 11/4 answer in #finance explains a jump that the certified query doesn't show (102.7% to 102.5%). OK to put that in the NRR metric's caveats, and to point the dashboard at the certified query?
 
 ### 3. `GAP-e5c62d` [medium] Every Monday, BizOps builds the weekly business review's ARR bridge by hand in Sheets, from the same three queries.
 

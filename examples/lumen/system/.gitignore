@@ -1,0 +1,3 @@
+# Exported fresh on every run (system/jobs/catalog.sh). If it were committed, or showed up as a change,
+# `cli.py proposal-check` would refuse the run's pull request.
+state/catalog.json

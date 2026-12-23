@@ -4,8 +4,8 @@
   "title": "Schema integrity report",
   "counts": {
     "high": 2,
-    "medium": 2,
-    "low": 0
+    "medium": 3,
+    "low": 1
   },
   "findings": [
     {
@@ -33,13 +33,30 @@
       "proposed_fix": "It looks like it was renamed to `analytics.fct_nrr_monthly_v2`. Update the references and re-validate. A certified query uses it, so its owner must re-certify: `analytics-reference/data/certified-queries/fct-nrr-monthly.md`.",
       "evidence": [
         "referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:11`",
-        "referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:17`",
-        "referenced at `analytics-reference/metrics/net-revenue-retention.md:11`"
+        "referenced at `analytics-reference/data/certified-queries/fct-nrr-monthly.md:20`",
+        "referenced at `analytics-reference/metrics/net-revenue-retention.md:14`"
       ],
       "recommended_action": "refine",
       "confidence": "high",
       "id": "SCH-902bfe",
       "basis": "check",
+      "status": "open",
+      "origin": "code",
+      "details": {}
+    },
+    {
+      "severity": "medium",
+      "kind": "owner",
+      "where": "analytics-reference/metrics/cac-payback.md",
+      "message": "`analytics-reference/metrics/cac-payback.md`: no owner (owner: unowned)",
+      "proposed_fix": "Name the person or team accountable for it.",
+      "evidence": [
+        "`analytics-reference/metrics/cac-payback.md`: no owner (owner: unowned)"
+      ],
+      "recommended_action": "refine",
+      "confidence": "high",
+      "id": "SCH-36a9e9",
+      "basis": "default",
       "status": "open",
       "origin": "code",
       "details": {}
@@ -69,6 +86,23 @@
       "recommended_action": "refine",
       "confidence": "high",
       "id": "SCH-12a282",
+      "basis": "default",
+      "status": "open",
+      "origin": "code",
+      "details": {}
+    },
+    {
+      "severity": "low",
+      "kind": "stale_draft",
+      "where": "analytics-reference/metrics/cac-payback.md",
+      "message": "`analytics-reference/metrics/cac-payback.md`: draft for 119 days; review or delete it",
+      "proposed_fix": "Its owner reviews it, or deletes it.",
+      "evidence": [
+        "`analytics-reference/metrics/cac-payback.md`: draft for 119 days; review or delete it"
+      ],
+      "recommended_action": "refine",
+      "confidence": "high",
+      "id": "SCH-44f1e6",
       "basis": "default",
       "status": "open",
       "origin": "code",

@@ -3,7 +3,9 @@
 Each test names the part of the spec it holds to: "node rule", "relations", "required edges",
 "warnings", "migrate", "index" or "real knowledge bases". Run: python3 -m unittest discover -s tools/tests
 """
+import contextlib
 import datetime as dt
+import io
 import json
 import shutil
 import sys
@@ -323,16 +325,44 @@ class Blanks(unittest.TestCase):
 
 
 class LoadDocs(unittest.TestCase):
-    def test_parse_error_reaches_the_user_as_a_message_not_a_crash(self):  # review: TypeError in load_docs
+    def test_a_page_that_does_not_parse_is_skipped_not_fatal(self):  # one bad merge must not stop every check
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)
         (root / "analytics-reference").mkdir()
         (root / "analytics-reference/bad.md").write_text("---\nid metric.x\n---\n")
+        (root / "analytics-reference/good.md").write_text("---\nid: source.x\ntype: source\n---\n")
         sys.path.insert(0, str(ROOT / "tools/checks"))
         import common
-        with self.assertRaises(SystemExit) as raised:
-            common.load_docs(root)
-        self.assertIn("bad.md", str(raised.exception))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            docs = common.load_docs(root)
+        self.assertEqual([d.id for d in docs], ["source.x"])
+        self.assertIn("bad.md", err.getvalue())
+
+
+class Certification(Scratch):
+    QUERY = "analytics-reference/data/certified-queries/fct-arr.md"
+
+    def drafted(self):
+        root = self.kb()
+        page = root / self.QUERY
+        page.write_text("\n".join(
+            line.split(":")[0] + ":" if line.startswith("certified_") else line.replace("status: reviewed", "status: draft")
+            for line in page.read_text().split("\n")))
+        return root
+
+    def test_an_agent_can_draft_a_query_without_certifying_it(self):
+        errors, warnings, _ = kb.check(self.drafted(), TODAY)
+        self.assertEqual([str(e) for e in errors], [])
+        self.assertEqual([w.where for w in warnings if w.kind == "certification"],
+                         ["analytics-reference/metrics/arr.md"])  # its metric isn't certified any more
+
+    def test_a_reviewed_query_still_needs_its_certification(self):
+        root = self.drafted()
+        page = root / self.QUERY
+        page.write_text(page.read_text().replace("status: draft", "status: reviewed"))
+        missing = [e.message for e in kb.check(root, TODAY)[0] if e.kind == "missing_field"]
+        self.assertEqual(len(missing), 2, missing)
 
 
 class Index(Scratch):

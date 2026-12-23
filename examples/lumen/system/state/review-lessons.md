@@ -25,7 +25,7 @@ What reviewers said when they **rejected** or **refined** a finding. Every check
 
 ## `proactive-enrichment/definition_change` (1 rejected or refined)
 
-- **refine** `ENR-e7d13f` (2026-10-26): Growth agreed 21 days in Slack, but finance hasn't signed off. Add it as a proposed History line, owner finance.
+- **refine** `ENR-e7d13f` (2026-10-26): Growth agreed 21 days in Slack, but finance hasn't signed off. Add it as a proposed History line; the window stays 30 days.
 
 ## `proactive-enrichment/tracking_change` (1 rejected or refined)
 
@@ -59,7 +59,7 @@ What reviewers said when they **rejected** or **refined** a finding. Every check
 ## `semantic-integrity/competing_definition` (12 rejected or refined)
 
 - **refine** `SEM-29f7f6` (2026-10-14): Growth accounting's 'active' must be workflow_run, not session_start. Link metric.dau instead of defining it.
-- **refine** `SEM-d790bd` (2026-10-21): The example answer used a 30-day trial window. Ours is 21 days; link metric.trial-to-paid.
+- **refine** `SEM-d790bd` (2026-10-21): The example answer counted conversions within the 14-day trial. Our window is 30 days; link metric.trial-to-paid.
 - **refine** `SEM-466d74` (2026-10-21): The model's 'NRR' is forecast NRR. Rename it 'planned NRR' and link the governed metric for actuals.
 - **refine** `SEM-51d3cb` (2026-10-28): The sheet template's ARR column includes one-time fees. Label it 'billings run-rate' and link metric.arr.
 - **refine** `SEM-358853` (2026-11-04): Mix shift's ARR per customer is fine; it's the denominator that differs. Say 'paying customers' and link entity.customer.

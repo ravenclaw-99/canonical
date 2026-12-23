@@ -19,12 +19,16 @@ fi
 
 CLI=(python3 "$TOOLS/runtime/cli.py")
 
+# Vendored tools live inside your repo. Without this, Python leaves __pycache__ folders there, and
+# `cli.py proposal-check` refuses a pull request that would carry them.
+export PYTHONDONTWRITEBYTECODE=1
+
 # Run an agent command with a prompt. The GitHub token used to open pull requests is removed from its
 # environment, so no agent can push, merge, or comment, whatever tools it has.
 #   agent_run "$AGENT_CMD" "$prompt"
 agent_run() {
   local cmd="$1"
   shift
-  # shellcheck disable=SC2086  # the command is deliberately word-split: "claude -p --allowedTools Read"
+  # shellcheck disable=SC2086  # the command is deliberately word-split: "claude -p --allowedTools=Read"
   env -u CANONICAL_GH_TOKEN -u GH_TOKEN -u GITHUB_TOKEN $cmd "$@"
 }

@@ -1,17 +1,17 @@
 ---
 id: query.SLUG
 type: query
-title: Certified — 
+title: 
 owner: unowned
 status: draft
 updated: YYYY-MM-DD
 certified_by: 
-certified_on: YYYY-MM-DD
+certified_on: 
 certified_sha: 
 warehouse_object: 
 reads: []
 tables: []
-tags: [certified]
+tags: []
 ---
 
 ## What it returns

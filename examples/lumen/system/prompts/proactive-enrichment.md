@@ -18,6 +18,8 @@
 | A definition agreed in conversation | "From Q1 we exclude pilots from NRR" in #finance | Draft history entry on the metric; flag the canonical artifact for an owner's review |
 | A decision made | Pricing change agreed in the exec deck | Draft decision artifact with expected outcome and review date |
 | New vendor or contract | Procurement thread for a new tool | Vendor register row |
+| Unusual customer contract terms | An order form with free months or a pilot price | Caveat on the source and on the metrics it affects |
+| A tax or accounting rule change | Sales tax starts in a new state | The finance register that holds the rule |
 
 ## Procedure
 1. Collect signals from each source. For each signal, search the knowledge base for what it affects.
@@ -26,4 +28,4 @@
 4. Group the proposals by target artifact so the owners can review them in one pass.
 
 ## Output
-Follow the output contract in `_shared-rules.md`. Use these kinds: `schema_change`, `pipeline_change`, `product_launch`, `tracking_change`, `definition_change`, `decision`, `vendor`. A definition change agreed in conversation is always `high`, recommended **refine**, and goes to the canonical artifact's owner; it never graduates to auto-accept. Put the signal itself (PR number, channel and date, document title) in `evidence`, quoted briefly.
+Follow the output contract in `_shared-rules.md`. Use these kinds: `schema_change`, `pipeline_change`, `product_launch`, `tracking_change`, `definition_change`, `decision`, `vendor`, `contract_terms`, `tax_rule`. A definition change agreed in conversation is always `high`, recommended **refine**, and goes to the canonical artifact's owner; it never graduates to auto-accept. Put the signal itself (PR number, channel and date, document title) in `evidence`, quoted briefly.

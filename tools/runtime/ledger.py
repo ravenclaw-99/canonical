@@ -51,7 +51,10 @@ def finding_ref(check: str, kind: str, where: str) -> str:
 
 
 def state_dir(root: Path) -> Path:
-    return root / "system" / "state"
+    path = root / "system" / "state"
+    if path.parent.is_dir():
+        path.mkdir(exist_ok=True)  # Git doesn't keep an empty folder, and a new knowledge base starts with no state
+    return path
 
 
 def ledger_path(root: Path) -> Path:
