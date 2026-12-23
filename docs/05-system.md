@@ -72,6 +72,18 @@ When several people keep working on a concept or task that isn't captured, it sc
 
 `prompts/analytical-gaps.md`
 
+### When the knowledge base outgrows one prompt
+
+Checks 2 and 3 read the whole knowledge base. Under about 100k tokens (Lumen is about 25k) that stays the rule. A larger base is not split into chunks: a chunk reads as much as a full read, and a redundant pair split across two chunks is never compared. Instead each run, `tools/runtime/scope.py`:
+
+1. lists the pages changed since the commit recorded in `system/state/last-run.json` (`commits.<check>`, moved forward when the run's findings are ingested; no commit means a full read);
+2. for each changed passage, adds its context: for semantic integrity the typed dependents first (pages whose `uses`, `computed_by`, `reads`, `derived_from` or `cites` edge points at the changed page), then linked pages, then the pages across the whole base that best match the passage (BM25, 10 per passage);
+3. writes each group as prompt text of at most 50k tokens, and `run.sh` sends the groups as parallel calls.
+
+The deterministic scans in `tools/checks/` still read the whole base on every run and cost no model tokens. Thresholds live under `scope` in `system/config.json` (`full_read_tokens`, `group_tokens`, `search_matches`). A scoped run skips the findability test and the folder-structure review, which need the whole base.
+
+What this costs, measured on synthetic bases up to 64 times Lumen's size with 5% of pages changing a week: about 28% of a full read, and it puts a planted redundant pair in front of the model 96% of the time at 1 times Lumen's size, 85% at 8 times and 66% at 64 times. Close copies are found 93% of the time at 64 times; loosely reworded ones 40%. The full read stays the only complete check, so run it when you can afford it (delete `commits` from `last-run.json`).
+
 ---
 
 ## Human in the loop, then graduate

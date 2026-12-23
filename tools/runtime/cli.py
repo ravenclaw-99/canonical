@@ -20,9 +20,13 @@ Usage (run from anywhere; <kb> is the knowledge-base root, e.g. examples/lumen):
 
   Agent passes (what system/jobs/run.sh and pipeline.sh call; the agent prints, the runtime writes)
     cli.py check-prompt    <kb> <check>    print a check's full agent prompt (shared rules + check + lessons)
-    cli.py ingest-findings <kb> <check> [--merge]
-                    read the check agent's reply on stdin and write the report. --merge keeps today's
-                    deterministic findings (checks 2-3); without it the agent's findings are the report (4-5)
+    cli.py check-prompts   <kb> <check> <dir>
+                    write the prompts, one file per call: a full read, or for a base over ~100k tokens the
+                    pages changed since the last run in groups of 50k tokens or less (scope.py)
+    cli.py ingest-findings <kb> <check> [--merge] [reply files]
+                    read the check agent's reply on stdin, or each parallel call's reply file, and write the
+                    report. --merge keeps today's deterministic findings (checks 2-3); without it the agent's
+                    findings are the report (4-5)
     cli.py reviewer-prompt <kb> <check>    print the reviewer agent's full prompt (Level 1)
     cli.py ingest-review   <kb> <check>    read the reviewer agent's reply on stdin; save <check>.review.json
 
@@ -52,6 +56,7 @@ import autonomy  # noqa: E402
 import delivery  # noqa: E402
 import ledger  # noqa: E402
 from common import DEFAULT_ACTION, Finding, write_report  # noqa: E402
+import scope  # noqa: E402
 
 
 def pct(x: float | None) -> str:
@@ -325,22 +330,64 @@ def _lessons(root: Path) -> str:
     return path.read_text(encoding="utf-8").rstrip() if path.exists() else "(none yet)"
 
 
-def cmd_check_prompt(a) -> int:
-    prompts = a.kb / "system" / "prompts"
-    print((prompts / "_shared-rules.md").read_text(encoding="utf-8").rstrip())
-    print("\n---\n")
-    print((prompts / f"{a.check}.md").read_text(encoding="utf-8").rstrip())
-    report = ledger.load_report(a.kb, a.check)
+def _check_prompt(root: Path, check: str) -> str:
+    prompts = root / "system" / "prompts"
+    parts = [(prompts / "_shared-rules.md").read_text(encoding="utf-8").rstrip(),
+             (prompts / f"{check}.md").read_text(encoding="utf-8").rstrip()]
+    report = ledger.load_report(root, check)
     if report and report.get("date") == dt.date.today().isoformat() and report.get("findings"):
         # Checks 2-3: the deterministic pass already ran today. Show its findings so the agent adds
         # judgment instead of repeating them.
-        print("\n---\n\n## Already found by the deterministic pass today (don't repeat these)\n")
-        print("```json")
-        print(json.dumps([{k: f[k] for k in ("id", "kind", "where", "message")} for f in report["findings"]],
-                         indent=2, ensure_ascii=False))
-        print("```")
-    print("\n---\n\n## Review lessons (from the ledger)\n")
-    print(_lessons(a.kb))
+        found = json.dumps([{k: f[k] for k in ("id", "kind", "where", "message")} for f in report["findings"]],
+                           indent=2, ensure_ascii=False)
+        parts.append("## Already found by the deterministic pass today (don't repeat these)\n\n```json\n" + found + "\n```")
+    parts.append("## Review lessons (from the ledger)\n\n" + _lessons(root))
+    return "\n\n---\n\n".join(parts) + "\n"
+
+
+def cmd_check_prompt(a) -> int:
+    print(_check_prompt(a.kb, a.check), end="")
+    return 0
+
+
+SCOPED_CHECKS = ("semantic-integrity", "cohesion-redundancy")
+SCOPED_NOTE = """## This run covers only the pages below
+
+The knowledge base is too large to read in one prompt, so this prompt holds the pages changed since the last run and the
+pages most related to them. Read nothing else. Skip any step of the procedure that needs the whole base (the
+findability test, the folder-structure review). Report problems that involve at least one changed page; the unchanged
+pages are there so you can compare against them.
+"""
+
+
+def _watermark(root: Path, check: str) -> str | None:
+    path = ledger.state_dir(root) / "last-run.json"
+    marks = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return marks.get("commits", {}).get(check)
+
+
+def cmd_check_prompts(a) -> int:
+    """Write the agent prompts for a check into a folder, one file per call, and say how many.
+    A small base, or one with no commit recorded yet, gets one prompt: the full read."""
+    cfg = json.loads((a.kb / "system" / "config.json").read_text(encoding="utf-8")).get("scope", {})
+    full_read = cfg.get("full_read_tokens", scope.FULL_READ_TOKENS)
+    group = cfg.get("group_tokens", scope.GROUP_TOKENS)
+    base = _check_prompt(a.kb, a.check)
+    since = _watermark(a.kb, a.check)
+    a.out.mkdir(parents=True, exist_ok=True)
+    for old in a.out.glob("*.md"):
+        old.unlink()
+    groups = None
+    if a.check in SCOPED_CHECKS and since and scope.base_tokens(a.kb) > full_read:
+        groups = scope.plan(a.kb, since, a.check, group - scope.tokens(base + SCOPED_NOTE),
+                            cfg.get("search_matches", scope.MATCHES))
+    if groups is None:
+        (a.out / "1.md").write_text(base, encoding="utf-8")
+        print("1 prompt: full read")
+    else:
+        for n, g in enumerate(groups, 1):
+            (a.out / f"{n}.md").write_text(base + "\n---\n\n" + SCOPED_NOTE + "\n" + scope.render(a.kb, g), encoding="utf-8")
+        print(f"{len(groups)} prompts: {sum(len(g['changed']) for g in groups)} changed pages since {since[:10]}")
     return 0
 
 
@@ -369,9 +416,12 @@ def _agent_finding(r: dict) -> tuple[Finding | None, str]:
 
 
 def cmd_ingest_findings(a) -> int:
-    data = _reply_json(sys.stdin.read(), f"the {a.check} agent")
-    if not isinstance(data.get("findings"), list):
+    # One reply from stdin, or the replies of a scoped run's parallel calls (one file each).
+    replies = [_reply_json(f.read_text(encoding="utf-8"), f"the {a.check} agent") for f in a.replies] \
+        or [_reply_json(sys.stdin.read(), f"the {a.check} agent")]
+    if not all(isinstance(r.get("findings"), list) for r in replies):
         raise SystemExit(f"the {a.check} agent's reply has no \"findings\" list; nothing saved")
+    data = {**{k: v for r in replies for k, v in r.items()}, "findings": [f for r in replies for f in r["findings"]]}
     today = dt.date.today().isoformat()
     title, extra, base = REPORT_TITLE[a.check], {}, []
     if a.merge:
@@ -396,11 +446,18 @@ def cmd_ingest_findings(a) -> int:
             added.append(f)
     extra.update({k: v for k, v in data.items() if k not in ("findings", "check", "date")})  # e.g. findability
     write_report(a.kb, a.check, title, base + added, extra)
-    if a.check in ("proactive-enrichment", "analytical-gaps"):
-        # Move the watermark forward, so next week's run looks only at what's new.
+    if a.check in ("proactive-enrichment", "analytical-gaps", *SCOPED_CHECKS):
+        # Move the watermark forward, so next week's run looks only at what's new. The scoped checks
+        # keep a commit instead of a time: the next run lists the pages changed since it.
         path = ledger.state_dir(a.kb) / "last-run.json"
         marks = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        marks[a.check] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if a.check in SCOPED_CHECKS:
+            try:
+                marks.setdefault("commits", {})[a.check] = _git(a.kb, "rev-parse", "HEAD").strip()
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                pass  # not a git checkout: every run stays a full read
+        else:
+            marks[a.check] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         path.write_text(json.dumps(marks, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"ingested {len(added)} agent findings" + (f"; dropped {len(dropped)}:" if dropped else ""))
     for why in dropped:
@@ -591,8 +648,12 @@ def main() -> int:
 
     p = add("check-prompt", cmd_check_prompt, "print a check's full agent prompt")
     p.add_argument("check", choices=ledger.CHECKS[1:])
-    p = add("ingest-findings", cmd_ingest_findings, "write the report from the check agent's reply (stdin)")
+    p = add("check-prompts", cmd_check_prompts, "write a check's agent prompts, one file per call, into a folder")
     p.add_argument("check", choices=ledger.CHECKS[1:])
+    p.add_argument("out", type=Path)
+    p = add("ingest-findings", cmd_ingest_findings, "write the report from the check agent's reply (stdin or files)")
+    p.add_argument("check", choices=ledger.CHECKS[1:])
+    p.add_argument("replies", nargs="*", type=Path, help="reply files of a scoped run; stdin when none")
     p.add_argument("--merge", action="store_true", help="keep today's deterministic findings (checks 2-3)")
     p = add("reviewer-prompt", cmd_reviewer_prompt, "print the reviewer agent's prompt")
     p.add_argument("check", choices=ledger.CHECKS)
