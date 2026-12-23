@@ -238,7 +238,7 @@ These commands rewrite the committed reports and `INDEX.md` with today's date, a
 | Connections and scopes | `system/config.json` |
 | Delivery | `tools/runtime/delivery.py` |
 | Review skill | `execution/skills/review-kb-checks/SKILL.md` |
-| Check agents (checks 2–5) | `system/prompts/<check>.md` · `cli.py check-prompt` / `ingest-findings` |
+| Check agents (checks 2–5) | `system/prompts/<check>.md` · `cli.py check-prompt` / `check-prompts` / `ingest-findings` |
 | Reviewer agent (Level 1) | `system/prompts/reviewer.md` · `cli.py reviewer-prompt` / `ingest-review` |
 | Fix agent and the run's PR | `system/prompts/apply-fixes.md` · `cli.py fix-prompt` / `ingest-fixes` / `proposal-check` / `pr-body` |
 | Ledger, learning, autonomy | `system/state/review-ledger.jsonl` · `tools/runtime/ledger.py`, `autonomy.py` · `cli.py` |

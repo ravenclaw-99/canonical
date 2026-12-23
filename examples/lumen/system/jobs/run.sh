@@ -27,14 +27,24 @@ agent_pass() {  # agent_pass <check> [--merge]
     echo "AGENT_CMD not set; skipping the agent pass for $1${2:+ (the deterministic report is in system/reports/)}." >&2
     return 0
   fi
-  local prompt reply
-  prompt="$("${CLI[@]}" check-prompt . "$1")"
-  if ! reply="$(agent_run "$AGENT_CMD" "$prompt")"; then
+  local dir pids=() n
+  dir="$(mktemp -d)"
+  # One prompt, or for a large base one per group of changed pages (cli.py check-prompts); the calls run in parallel.
+  "${CLI[@]}" check-prompts . "$1" "$dir/prompts" >&2
+  for f in "$dir"/prompts/*.md; do
+    n="$(basename "$f" .md)"
+    agent_run "$AGENT_CMD" "$(cat "$f")" >"$dir/$n.reply" &
+    pids+=($!)
+  done
+  local failed=no
+  for pid in "${pids[@]}"; do wait "$pid" || failed=yes; done
+  if [[ $failed == yes ]]; then
     echo "agent pass for $1 failed${2:+; keeping the deterministic report}." >&2
-    return 0
+  else
+    "${CLI[@]}" ingest-findings . "$1" ${2:-} "$dir"/*.reply ||
+      echo "couldn't read the $1 agent's reply${2:+; keeping the deterministic report}." >&2
   fi
-  printf '%s' "$reply" | "${CLI[@]}" ingest-findings . "$1" ${2:-} ||
-    echo "couldn't read the $1 agent's reply${2:+; keeping the deterministic report}." >&2
+  rm -rf "$dir"
 }
 
 case "$CHECK" in
