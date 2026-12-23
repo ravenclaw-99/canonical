@@ -52,7 +52,7 @@ Execution reads the reference. System runs execution on a schedule and checks th
 
 1. **Plain text over platforms.** Markdown with frontmatter in Git. It works in Obsidian, any editor, and any LLM's context window.
 2. **Define once, reference everywhere.** Skills link to definitions. They never copy them.
-3. **Everything is a node.** Every Markdown file in `analytics-reference/` and `execution/` has frontmatter, and every relation is a typed edge. `kb.py check` refuses plain files and untyped links. See [docs/03](docs/03-analytics-reference.md#the-graph-standard).
+3. **Everything is a node.** Every Markdown file in `analytics-reference/` and `execution/` has frontmatter, and every relation is a typed edge. `kb.py check` refuses plain files and untyped links. Because every relation is a typed edge, `kb.py check` refuses plain files, untyped links and broken links, and renaming a node fails every page that still links to it, so the base stays coherent as pull requests land. See [docs/03](docs/03-analytics-reference.md#the-graph-standard).
 4. **Certified or it doesn't count.** A governed metric has an owner and a reconciled, certified query.
 5. **Decisions are artifacts.** Log the expected outcome and a review date, then check.
 6. **Agents draft, humans certify.** AI proposes changes as pull requests. People approve them.
