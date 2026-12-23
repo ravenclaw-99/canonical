@@ -8,7 +8,7 @@ updated: 2026-07-22
 question: Did the April 2026 usage-alert emails reduce logo churn among low-activity customers?
 confidence: medium
 reviews: decision.2026-04-usage-alerts
-depends_on: [metric.logo-churn-rate, source.product-events, entity.customer]
+uses: [metric.logo-churn-rate, source.product-events, entity.customer]
 tags: [retention, review]
 ---
 

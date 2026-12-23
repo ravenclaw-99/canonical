@@ -6,7 +6,7 @@ owner: finance
 status: reviewed
 updated: 2026-11-22
 system: NetSuite (GL) + payroll (Gusto)
-depends_on: [register.vendors, register.ap-ar]
+uses: [register.vendors, register.ap-ar]
 tags: [finance, expenses, opex, close]
 ---
 

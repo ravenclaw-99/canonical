@@ -8,8 +8,9 @@ updated: YYYY-MM-DD
 unit: 
 grain: 
 direction: up_is_good
-implementation: 
-depends_on: []
+computed_by: []
+uses: []
+tables: []
 tags: []
 ---
 

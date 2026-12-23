@@ -6,7 +6,7 @@ owner: finance
 status: reviewed
 updated: 2026-09-01
 system: NetSuite
-depends_on: [register.vendors, source.stripe]
+uses: [register.vendors, source.stripe]
 tags: [finance, ap, ar, cash]
 ---
 

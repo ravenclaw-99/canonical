@@ -7,7 +7,7 @@ status: reviewed
 updated: 2026-11-14
 grain: One row per tracked event.
 primary_key: event_id
-depends_on: [source.product-events, entity.customer]
+uses: [source.product-events, entity.customer, register.key-tables, entity.subscription]
 tags: [product, engagement]
 ---
 

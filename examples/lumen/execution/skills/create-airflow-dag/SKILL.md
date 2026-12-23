@@ -19,7 +19,7 @@ description: Write a new Airflow DAG (ETL job) for Lumen's data pipelines from a
 5. **Write the tests**: the DAG-import test plus dbt `unique` and `not_null` tests on the output's key.
 6. **Dry-run the SQL** read-only through [[tooling.warehouse-mcp]] on one partition, with a `limit`. Report the row count and a sample.
 7. **Open a pull request** on `lumen/data-pipelines` through the GitHub MCP. In the description, include: what it does, the grain, the schedule, the backfill plan (or "none"), the dry-run result, and the knowledge-base updates from step 8.
-8. **Draft the knowledge-base updates** in the same session, as `status: draft`:
+8. **Draft the knowledge-base updates** in the same session with [[skill.process-documentation]] (every file a node with typed edges, `kb.py check` at zero errors), as `status: draft`:
    - a row set in [[register.key-tables]] for the new table, if it's a key table: **every column** documented
    - a new or updated source artifact, if it's a new system of record
    - a known issue, if you found one while building

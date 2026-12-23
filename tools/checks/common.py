@@ -65,7 +65,7 @@ def load_config(root: Path) -> dict:
 def load_docs(root: Path) -> list[kb.Doc]:
     artifacts, skills, errors = kb.load(root)
     if errors:
-        raise SystemExit("knowledge base has parse errors; run tools/kb.py check first:\n  " + "\n  ".join(errors))
+        raise SystemExit("knowledge base has parse errors; run tools/kb.py check first:\n  " + "\n  ".join(map(str, errors)))
     return artifacts + skills
 
 

@@ -47,12 +47,12 @@ Each artifact is one Markdown file with frontmatter. The reference tool parses a
 | `owner` | yes | Person or team accountable. Use `unowned` honestly instead of guessing |
 | `status` | yes | `draft` · `reviewed` · `deprecated` |
 | `updated` | yes | ISO date of the last meaningful change |
-| `depends_on` | no | Ids this artifact is built from |
+| edges | by type | Typed relations to other nodes, and a `tables` list (see [The graph standard](#the-graph-standard)) |
 | `tags` | no | Free-form |
 
 ### Types
 
-Types are ordered from fundamental to derived. An artifact may only `depend_on` the same level or a lower one.
+Types are ordered from fundamental to derived. A node may only depend on (`uses`, `computed_by`, `reads`, `derived_from`, `cites`) the same level or a lower one.
 
 | Level | Type | Extra required fields | Body sections |
 |---|---|---|---|
@@ -69,7 +69,80 @@ Types are ordered from fundamental to derived. An artifact may only `depend_on` 
 
 Blank artifacts for every type are in `templates/blanks/`.
 
-Use `[[id]]` in body text to link anywhere. These are Obsidian-compatible wiki links, so the reference doubles as a browsable graph.
+Use `[[id]]` in body text to link anywhere. These are Obsidian-compatible wiki links, so the reference doubles as a browsable graph. Every link needs an edge behind it (below).
+
+## The graph standard
+
+The reference is a graph: **every Markdown file under `analytics-reference/` and `execution/` is a node**, and every relation between nodes is a **typed edge** written in frontmatter. Nothing enters the knowledge base as a plain file or a bare link, and `kb.py check` enforces it.
+
+```mermaid
+flowchart LR
+  M[metric.arr] -- computed_by --> Q[query.fct-arr-daily]
+  Q -- reads --> S[source.stripe]
+  M -- cites --> S
+  M -- uses --> E[entity.subscription]
+  A[analysis.2026-07-usage-alerts-review] -- reviews --> D[decision.2026-04-usage-alerts]
+```
+
+What ARR's file looks like:
+
+```yaml
+---
+id: metric.arr
+type: metric
+title: Annual Recurring Revenue (ARR)
+owner: finance
+status: reviewed
+updated: 2026-10-19
+unit: usd
+grain: daily snapshot, company
+computed_by: [query.fct-arr-daily]
+reads: [source.salesforce]
+uses: [entity.subscription, entity.customer]
+cites: [source.stripe]
+---
+```
+
+### The node rule
+
+- A node needs `id`, `type`, `title`, `owner`, `status` and `updated`, plus the extra fields of its type.
+- **Exempt:** a folder's `README.md` guide, and files beside a skill's `SKILL.md` (`scripts/`, `references/`, `assets/` in the Agent Skills format). They belong to that skill.
+- **Attachments:** a file that isn't Markdown (SQL, CSV, an image) is not a node. The check warns when no node mentions it.
+- **`system/` is never scanned.** It holds prompts, configuration, jobs, reports and state, not knowledge.
+
+### Relations
+
+Eight relations. Six apply only to certain node types, so the check can catch a wrong one; `uses` and `see_also` cover every other pair.
+
+| Relation | Means | From → to |
+|---|---|---|
+| `computed_by` | the certified query that computes it | metric → query |
+| `reads` | the raw data it reads | metric or query → source |
+| `derived_from` | built from another of its kind | metric → metric, query → query |
+| `cites` | a caveat rests on this source's known issue | metric → source |
+| `changes` | what a decision changed | decision → metric, model, register, framework, entity, query or source |
+| `reviews` | a look back at a decision | analysis → decision |
+| `uses` | any other dependency, at the same or a lower level | any → any |
+| `see_also` | related, not a dependency | any → any |
+
+`tables: [schema.table]` lists the warehouse tables a node reads. A query lists every table in its SQL. A metric with no certified query yet lists the tables it is computed from. A skill's `[[links]]` count as `uses`.
+
+### Required edges
+
+| Type | Needs at least one of |
+|---|---|
+| `metric` | `computed_by` or `tables` |
+| `query` | `reads` or `tables`, and every table its SQL reads in `tables` |
+| `entity`, `analysis`, `model` | `uses` |
+| `decision` | `changes` or `uses` |
+
+### Adding knowledge
+
+Everyone, human or agent, adds knowledge through the [`process-documentation`](../examples/lumen/execution/skills/process-documentation/SKILL.md) skill: search the index, prefer an existing node, write the node with typed edges, run `kb.py check` to zero errors, open a draft pull request.
+
+### Upgrading a knowledge base that uses `depends_on`
+
+`depends_on` and `implementation` still work for one release, with a `depends_on` warning on each file. `python3 tools/kb.py migrate <kb_root>` rewrites them by the node types they join (a metric's `implementation` becomes `computed_by`, or `tables` when it names a table) and lists the `[[links]]` it can't type for a person to type. Plain Markdown files under the two folders are errors from the first run. A body link with no edge is a warning while any file in the base still holds `depends_on` or `implementation`, and an error once none does.
 
 ## Certification
 
@@ -79,7 +152,16 @@ A certified query is the **only** sanctioned way to compute its metric. Certifyi
 
 `python3 tools/kb.py check <kb_root>`
 
-- **Errors:** missing required fields, unknown types, duplicate ids, broken `depends_on` or `[[links]]` (including links inside skills), dependencies pointing up a level.
-- **Warnings:** unowned artifacts, drafts older than 30 days, certified queries whose SQL changed since certification, decisions past their review date, artifacts nothing links to.
+- **Errors:**
+  - `not_a_node`: a Markdown file without frontmatter, or frontmatter that doesn't parse.
+  - `missing_field`: a required field absent, an unknown type, a bad status, a duplicate id.
+  - `unknown_verb`: a frontmatter key that holds node ids but isn't one of the relations.
+  - `bad_target`: a relation on a node type, or to a target type, it isn't allowed for.
+  - `broken_edge`: an edge or `[[link]]` to a node that doesn't exist (including inside skills).
+  - `missing_edge`: a required edge absent.
+  - `level`: a dependency pointing up a level.
+  - `undeclared_link`: a `[[link]]` in the text with no edge in either file (a warning while any file still holds `depends_on` or `implementation`).
+  - `sql_edge_missing`: a table in a query's SQL that its `tables` list lacks.
+- **Warnings:** `depends_on` (the deprecated keys, for one release), `deprecated_target`, `unlinked_mention` (another node's title, over five characters, named in the text with no edge), `unlinked_attachment`, unowned artifacts, drafts older than 30 days, certified queries whose SQL changed since certification, decisions past their review date, nodes nothing links to.
 
 Next: [04 — Execution](04-execution.md)

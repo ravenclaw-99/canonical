@@ -73,15 +73,15 @@ def main() -> int:
                     findings.append(Finding(
                         "high", "competing_definition", rel(root, d),
                         f"Defines '{term}' outside its canonical artifact `{canonical}`",
-                        f"Replace the definition with a link to {link}. If the difference is real and "
+                        f"Replace the definition with a link to {link} and add {canonical} to the frontmatter (`uses`, or `see_also`). If the difference is real and "
                         f"intentional, give it a distinct governed name.",
                         [f"“{s[:220]}”"],
                     ))
-            if link not in text and canonical not in d.list_field("depends_on"):
+            if link not in text and canonical not in d.edge_targets():
                 findings.append(Finding(
                     "low", "unlinked_mention", rel(root, d),
                     f"Uses '{term}' but never links its canonical definition",
-                    f"Link {link} at the first mention.",
+                    f"Link {link} at the first mention and add {canonical} to the frontmatter (`uses`, or `see_also`).",
                     [f"“{hits[0][:160]}”"],
                 ))
         review_sets[term] = [canonical] + mentioned_in

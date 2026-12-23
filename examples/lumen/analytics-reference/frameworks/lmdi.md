@@ -5,7 +5,8 @@ title: LMDI (Logarithmic Mean Divisia Index) decomposition
 owner: finance
 status: reviewed
 updated: 2026-11-28
-depends_on: [framework.mix-shift]
+uses: [framework.mix-shift, metric.arr, query.fct-arr-daily, entity.customer, entity.subscription, register.vendors, entity.engagement-event, framework.growth-accounting]
+see_also: [model.arr-bridge]
 tags: [framework, horizontal, decomposition]
 ---
 

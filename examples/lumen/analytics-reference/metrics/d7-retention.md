@@ -8,8 +8,10 @@ updated: 2026-10-06
 unit: percent
 grain: weekly first-use cohort, company
 direction: up_is_good
-implementation: analytics.fct_user_activity_daily
-depends_on: [entity.engagement-event, source.product-events]
+reads: [source.product-events]
+uses: [entity.engagement-event]
+tables: [analytics.fct_user_activity_daily]
+see_also: [metric.cohort-retention]
 tags: [product, retention, engagement]
 ---
 

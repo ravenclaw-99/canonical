@@ -16,6 +16,7 @@ Skills cite the analytics reference with `[[id]]` links, and `tools/kb.py check`
 | [`find-prior-analyses`](skills/find-prior-analyses/SKILL.md) | Find analysis someone already did, across the knowledge base, memory, Slack, Drive, and GitHub |
 | [`shareable-dashboard`](skills/shareable-dashboard/SKILL.md) | Turn a description into a published HTML dashboard in the house format |
 | [`create-airflow-dag`](skills/create-airflow-dag/SKILL.md) | Write an ETL DAG with tests, open a PR, and draft the knowledge-base updates |
+| [`process-documentation`](skills/process-documentation/SKILL.md) | Turn a document or analysis into nodes with typed edges, check them, and open a draft PR |
 | [`review-kb-checks`](skills/review-kb-checks/SKILL.md) | Talk through the automated checks' findings and open one PR with the accepted fixes |
 
 | Tooling | Covers |

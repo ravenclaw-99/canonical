@@ -7,6 +7,7 @@ status: reviewed
 updated: 2026-07-22
 system: Segment → warehouse
 sync: Streaming, ~15 minutes latency, into raw_events.*
+see_also: [source.stripe]
 tags: [product, usage]
 ---
 

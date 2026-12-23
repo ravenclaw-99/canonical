@@ -8,7 +8,7 @@ updated: 2026-07-22
 decided_on: 2026-04-02
 review_on: 2026-07-15
 outcome: mixed
-depends_on: [metric.logo-churn-rate, model.arr-bridge]
+uses: [metric.logo-churn-rate, model.arr-bridge]
 tags: [retention]
 ---
 

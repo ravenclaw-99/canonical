@@ -26,7 +26,7 @@ Checks 1–3 protect what's **already in** the knowledge base. Checks 4–5 brin
 
 The basic layer. Through the warehouse MCP or CLI, run one `information_schema` query against Snowflake, Redshift, Supabase/Postgres, or whatever you use. Then deterministically verify:
 
-- **Every table mentioned anywhere** in the knowledge base (references, certified queries, `implementation` fields) still exists.
+- **Every table mentioned anywhere** in the knowledge base (references, certified queries, `tables` lists) still exists.
 - **Every column documented** for a key table still exists.
 - **Every column that exists** in a key table is documented somewhere. The key-tables register lists the tables where coverage must be complete.
 

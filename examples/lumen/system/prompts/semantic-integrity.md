@@ -21,7 +21,7 @@ Look for contradictions between any two claims anywhere in the knowledge base, n
 - conventions (close day, time zone, fiscal calendar)
 - numbers stated as facts (targets, thresholds, sync cadences)
 - ownership (two artifacts naming different owners for the same thing)
-- lineage (a metric's `implementation` disagreeing with the certified query it depends on)
+- lineage (a metric's `computed_by` disagreeing with the certified query it depends on)
 
 ### C. New terms
 List any term defined in two or more places that is **not** in `canonical_terms`. Propose a canonical artifact for it and the config entry.

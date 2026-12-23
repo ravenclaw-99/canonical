@@ -85,9 +85,9 @@ def main() -> int:
         if words > cfg["max_words"]:
             findings.append(Finding("medium", "oversized", path, f"{words} words (limit {cfg['max_words']})",
                                     "Split into focused artifacts that link to each other. Agents retrieve small, single-topic files more reliably."))
-        if kb.RANK.get(d.type, 0) >= kb.RANK["metric"] and not d.list_field("depends_on") and not d.wiki_links():
+        if kb.RANK.get(d.type, 0) >= kb.RANK["metric"] and not d.edges() and not d.wiki_links():
             findings.append(Finding("medium", "dead_end", path, "Derived artifact with no outbound links",
-                                    "Link what it's built from (depends_on) so agents can trace its lineage."))
+                                    "Declare what it's built from (computed_by, reads, derived_from or uses) so agents can trace its lineage."))
     for folder, n in Counter(str(Path(rel(root, d)).parent) for d in docs).items():
         if n > cfg["max_files_per_folder"]:
             findings.append(Finding("low", "crowded_folder", folder, f"{n} artifacts in one folder",
@@ -106,7 +106,7 @@ def main() -> int:
             findings.append(Finding(
                 "medium", "near_duplicate", f"{rel(root, d1)} ↔ {rel(root, d2)}",
                 f"Near-duplicate passages ({score:.0%} overlap)",
-                f"Keep the text in `{keep.id}` (more fundamental) and replace it in `{other.id}` with a link: [[{keep.id}]].",
+                f"Keep the text in `{keep.id}` (more fundamental) and replace it in `{other.id}` with a link: [[{keep.id}]], and add {keep.id} to its frontmatter (`uses`, or `see_also`).",
                 [f"`{rel(root, d1)}`: “{p1[:180]}”", f"`{rel(root, d2)}`: “{p2[:180]}”"],
             ))
 

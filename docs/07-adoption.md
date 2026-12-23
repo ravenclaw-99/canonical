@@ -53,5 +53,6 @@ The jobs in `system/jobs/` call Canonical's `tools/` folder (standard-library Py
 
 - **Boiling the ocean.** Documenting 200 metrics on day one. Start with three.
 - **Uncertified "sources of truth".** If nobody has reconciled the query, it isn't certified, whatever the dashboard says.
+- **Plain files and bare links.** A file without frontmatter, or a `[[link]]` with no edge behind it, fails `kb.py check`. Add knowledge through the `process-documentation` skill.
 - **Skills that redefine metrics.** Skills should link to the reference, never copy it.
 - **Treating it as documentation.** It isn't a wiki you update after the work. It's where the work happens.

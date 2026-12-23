@@ -9,7 +9,8 @@ certified_by:
 certified_on: YYYY-MM-DD
 certified_sha: 
 warehouse_object: 
-depends_on: []
+reads: []
+tables: []
 tags: [certified]
 ---
 

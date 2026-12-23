@@ -8,8 +8,8 @@ updated: 2026-07-22
 unit: percent
 grain: monthly, company
 direction: down_is_good
-implementation: analytics.fct_logo_churn_monthly
-depends_on: [entity.customer]
+uses: [entity.customer]
+tables: [analytics.fct_logo_churn_monthly]
 tags: [retention]
 ---
 

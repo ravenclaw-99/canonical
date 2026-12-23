@@ -8,7 +8,7 @@ updated: 2026-10-01
 decided_on: 2026-10-01
 review_on: 2027-01-15
 outcome: pending
-depends_on: [analysis.2026-09-churn-by-cohort, model.arr-bridge, metric.arr]
+uses: [analysis.2026-09-churn-by-cohort, model.arr-bridge, metric.arr]
 tags: [pricing, retention]
 ---
 

@@ -7,6 +7,7 @@ status: reviewed
 updated: 2026-11-16
 system: Stripe
 sync: Fivetran, every 6 hours, into raw_stripe.*
+see_also: [source.product-events, metric.arr]
 tags: [billing, revenue]
 ---
 

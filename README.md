@@ -52,16 +52,18 @@ Execution reads the reference. System runs execution on a schedule and checks th
 
 1. **Plain text over platforms.** Markdown with frontmatter in Git. It works in Obsidian, any editor, and any LLM's context window.
 2. **Define once, reference everywhere.** Skills link to definitions. They never copy them.
-3. **Certified or it doesn't count.** A governed metric has an owner and a reconciled, certified query.
-4. **Decisions are artifacts.** Log the expected outcome and a review date, then check.
-5. **Agents draft, humans certify.** AI proposes changes as pull requests. People approve them.
+3. **Everything is a node.** Every Markdown file in `analytics-reference/` and `execution/` has frontmatter, and every relation is a typed edge. `kb.py check` refuses plain files and untyped links. See [docs/03](docs/03-analytics-reference.md#the-graph-standard).
+4. **Certified or it doesn't count.** A governed metric has an owner and a reconciled, certified query.
+5. **Decisions are artifacts.** Log the expected outcome and a review date, then check.
+6. **Agents draft, humans certify.** AI proposes changes as pull requests. People approve them.
 
 ## Quick start
 
 No dependencies, only Python 3.9+.
 
 ```bash
-# Validate the example: schema, broken links (including inside skills), certification drift, overdue reviews
+# Validate the example: nodes and typed edges, broken links (including inside skills), certification drift, overdue reviews
+# (upgrading from depends_on? `python3 tools/kb.py migrate <your-kb>` first)
 python3 tools/kb.py check examples/lumen
 
 # Build a machine-readable graph (index.json) and a browsable INDEX.md

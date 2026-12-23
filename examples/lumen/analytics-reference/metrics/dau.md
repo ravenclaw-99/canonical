@@ -8,8 +8,10 @@ updated: 2026-07-22
 unit: count
 grain: daily (UTC), company
 direction: up_is_good
-implementation: analytics.fct_daily_active_users
-depends_on: [entity.engagement-event]
+uses: [entity.engagement-event]
+tables: [analytics.fct_daily_active_users]
+cites: [source.product-events]
+see_also: [analysis.2026-07-usage-alerts-review]
 tags: [product, engagement]
 ---
 

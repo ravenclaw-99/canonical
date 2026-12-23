@@ -7,7 +7,7 @@ status: reviewed
 updated: 2026-06-10
 grain: One row per paying billing account (Stripe customer) with at least one active paid subscription.
 primary_key: stripe_customer_id
-depends_on: [source.stripe, source.product-events]
+uses: [source.stripe, source.product-events]
 tags: [core]
 ---
 

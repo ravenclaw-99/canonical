@@ -8,8 +8,10 @@ updated: 2026-11-10
 unit: sessions per user
 grain: weekly (Monday to Sunday, UTC), company
 direction: up_is_good
-implementation: analytics.fct_sessions_daily
-depends_on: [entity.engagement-event, source.product-events]
+reads: [source.product-events]
+uses: [entity.engagement-event]
+tables: [analytics.fct_sessions_daily]
+see_also: [metric.dau]
 tags: [product, engagement]
 ---
 

@@ -7,7 +7,7 @@ status: reviewed
 updated: 2026-10-19
 grain: One row per Stripe subscription per day (daily snapshot).
 primary_key: subscription_id, snapshot_date
-depends_on: [source.stripe, source.salesforce, entity.customer]
+uses: [source.stripe, source.salesforce, entity.customer]
 tags: [core, revenue]
 ---
 

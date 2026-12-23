@@ -8,8 +8,10 @@ updated: 2026-10-19
 unit: usd
 grain: daily snapshot, company
 direction: up_is_good
-implementation: query.fct-arr-daily
-depends_on: [query.fct-arr-daily, entity.subscription, entity.customer, source.salesforce]
+computed_by: [query.fct-arr-daily]
+reads: [source.salesforce]
+uses: [entity.subscription, entity.customer]
+cites: [source.stripe]
 tags: [revenue, board]
 ---
 
